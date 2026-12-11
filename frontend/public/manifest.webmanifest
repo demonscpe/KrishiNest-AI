@@ -1,0 +1,16 @@
+{
+  "name": "KrishiNest-AI — Precision Agriculture & Smart Nursery Cloud",
+  "short_name": "KrishiNest-AI",
+  "description": "Intelligent Cloud–Mobile Precision Agriculture with AI-Based Nursery Management and IoT Crop Protection",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F9F7",
+  "theme_color": "#0A5030",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

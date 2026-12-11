@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+**/__pycache__/
+**/.pytest_cache/
+*.py[cod]
+*.log
+*firebase-adminsdk*.json
+*service-account*.json
+/firebasetxt
+/pass

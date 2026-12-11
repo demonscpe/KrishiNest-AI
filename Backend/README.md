@@ -1,0 +1,109 @@
+# KrishiNest AI backend
+
+This is the backend-first FastAPI application described in the project plan. It is
+one deployable modular monolith, not a set of independently deployed microservices.
+Feature packages own their API and service boundaries so they can be separated later
+if operational needs justify that change. No frontend is included in this phase.
+
+## Current implementation
+
+- Versioned API routes under `/api/v1`, OpenAPI documentation, CORS configuration,
+  request validation, consistent application errors, logging, and rate limiting.
+- Route registration is centralized in `api/v1/router.py`; endpoint
+  implementations remain grouped by feature under `app/modules/`.
+- Liveness and readiness endpoints at `/health/live` and `/health/ready`.
+- Firebase Admin ID-token verification with revocation checks. Firebase custom
+  claim `role` is used for authorization; tokens without that claim receive the
+  least-privileged `farmer` role. Existing Firestore user profiles are checked
+  for account suspension on protected requests. Firebase remains the sole
+  identity provider.
+- Authenticated user-profile APIs. Profiles are stored in Firestore `users`,
+  and profile changes are recorded in `audit_logs`; clients cannot set their
+  own role, account status, or user ID.
+- Firestore-backed upload sessions and file metadata with private Supabase Storage
+  signed upload/download URLs. Uploads are owner-scoped and validated by bucket,
+  MIME type, and configured size limit.
+- Cloud integrations are initialized on use. The API can start without credentials;
+  protected Firebase and storage operations return explicit `503` errors until
+  configured. Development Firestore/Auth emulators are supported.
+- Firestore writes are blocked unless an emulator is configured or
+  `ALLOW_PRODUCTION_WRITES=true` is explicitly set.
+
+Agricultural domain modules, profile management, nursery membership persistence,
+notification delivery, real device integrations, and production cloud resources
+have not yet been implemented. Do not treat this foundation as completion of the
+30-module roadmap.
+
+## Local development
+
+From this directory:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+python -m uvicorn app.main:app --reload
+```
+
+Open `http://127.0.0.1:8000/docs` for the development API docs. Health endpoints
+work without cloud credentials. Configure `FIREBASE_WEB_API_KEY` from the Firebase
+web app config to enable the REST registration/login endpoints, and configure
+`GOOGLE_APPLICATION_CREDENTIALS` with
+the path to a Firebase service-account JSON; its project ID is read from the
+credential if `FIREBASE_PROJECT_ID` is unset. To use Firebase emulators instead,
+set `FIREBASE_PROJECT_ID`, `FIRESTORE_EMULATOR_HOST`, and
+`FIREBASE_AUTH_EMULATOR_HOST`. To use Supabase Storage, configure the server-only
+`SUPABASE_URL` and either `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_SECRET_KEY`.
+The browser publishable/anon key is not sufficient for the backend's signed
+Storage operations. Never put a service-role or secret key in a browser or
+frontend environment.
+
+Run tests with `python -m pytest`.
+
+Rate limiting is process-local in this first development deployment. Production
+multi-instance deployments need a shared limiter store and explicit proxy trust
+configuration before relying on IP-based limits.
+
+## File upload flow
+
+1. Authenticate with a Firebase ID token.
+2. `POST /api/v1/files/upload-sessions` with bucket, file name, MIME type, and size.
+3. Upload bytes to the returned Supabase signed URL using its returned token.
+4. `POST /api/v1/files/upload-sessions/{upload_session_id}/complete`.
+5. Request a short-lived URL from `GET /api/v1/files/{file_id}/download-url`, or
+   delete the owner-scoped file with `DELETE /api/v1/files/{file_id}`.
+
+The backend generates object paths; clients cannot choose another user's storage
+prefix or retrieve another owner's metadata.
+
+## Firebase authentication and user profiles
+
+`POST /api/v1/auth/register`, `POST /api/v1/auth/login`, and
+`POST /api/v1/auth/password-reset` use Firebase Authentication's email/password
+REST API. The registration/login responses contain Firebase ID and refresh
+tokens; send the ID token as `Authorization: Bearer <token>` to protected routes.
+Passwords and Firebase credentials are never stored in Firestore. Registration
+creates a Firestore user profile and audit entry. Read a profile with
+`GET /api/v1/users/me` and update allowed fields with `PATCH /api/v1/users/me`.
+The verified token supplies the user ID and email. Roles come only from
+Firebase Admin-set custom claims, default to `farmer`, and are not accepted from
+profile requests. Serve these authentication routes over HTTPS outside local
+development.
+
+Firestore creates the `users` and `audit_logs` collections when the first profile
+is written; Firestore does not need empty collections created ahead of time. The
+repository's `firestore.rules` denies direct client reads and writes, so profile
+APIs use the backend Admin SDK. Deploying those rules is a separate CLI operation;
+the current Firebase CLI identity needs the project's
+`roles/serviceusage.serviceUsageConsumer` permission before deployment can proceed.
+
+## Firestore bootstrap
+
+The database itself must first be enabled in the Firebase console. Run
+`python -m scripts.bootstrap_firestore --project-id <project-id>` to validate
+the configured service-account target without writing. Add `--apply` to create
+missing role documents and a collection manifest. Existing documents are never
+overwritten. The script requires `ALLOW_PRODUCTION_WRITES=true`; it does not
+create a fake user or store passwords. The first authenticated profile request
+creates the real `users` and `audit_logs` records.

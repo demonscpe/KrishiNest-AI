@@ -1,0 +1,221 @@
+@import "./landing.css";
+
+.public-header.nav-transparent {
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.public-header.nav-transparent.scrolled {
+  background: rgb(255 255 255 / 88%);
+  border-color: #e2e8e3;
+  backdrop-filter: blur(16px);
+}
+
+.nav-brand {
+  flex-shrink: 0;
+}
+
+.nav-logo {
+  display: block;
+  width: 205px;
+  height: auto;
+  max-height: 62px;
+  object-fit: contain;
+}
+
+@media (max-width: 1100px) {
+  .nav-logo {
+    width: 175px;
+  }
+}
+
+@media (max-width: 640px) {
+  .nav-logo {
+    width: 145px;
+    max-height: 50px;
+  }
+}
+
+.google-translate-widget {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.goog-te-banner-frame.skiptranslate {
+  display: none !important;
+}
+
+body {
+  top: 0 !important;
+}
+
+.translation-error {
+  position: absolute;
+  top: 100%;
+  right: 24px;
+  z-index: 60;
+  max-width: min(360px, calc(100vw - 32px));
+  margin: 8px 0;
+  border: 1px solid #f3c6c2;
+  border-radius: 8px;
+  background: #fff7f6;
+  padding: 8px 12px;
+  color: #912018;
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .nav-language:not(.mobile-language-select) {
+    display: none;
+  }
+
+  .mobile-language-select {
+    display: flex;
+    width: fit-content;
+    margin-bottom: 4px;
+  }
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+
+@font-face {
+  font-family: "NB International Pro";
+  src: url("/fonts/NBInternationalPro-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "NB International Pro";
+  src: url("/fonts/NBInternationalPro-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "NB International Pro";
+  src: url("/fonts/NBInternationalPro-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-sans: "NB International Pro",
+    "Noto Sans Telugu",
+    "Noto Sans Devanagari",
+    sans-serif;
+
+  --primary: #0A5030;
+  --primary-hover: #12633E;
+  --primary-dark: #063820;
+  --primary-foreground: #FFFFFF;
+
+  --background: #F7F9F7;
+  --surface: #FFFFFF;
+  --sidebar: #0A5030;
+  --accent: #DCEEE3;
+  --foreground: #17251D;
+  --muted-foreground: #64748B;
+  --border: #E2E8E3;
+  --danger: #B42318;
+
+  --radius: 10px;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html,
+  body {
+    font-family: var(--font-sans);
+    font-weight: 400;
+    background: var(--background);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Headings use Mona Sans; body copy keeps the existing font. */
+  h1 {
+    font-family: "Mona Sans Variable", "Noto Sans Telugu", "Noto Sans Devanagari", sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: "Mona Sans Variable", "Noto Sans Telugu", "Noto Sans Devanagari", sans-serif;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  /* Navigation & buttons: NB International Pro Medium 500 */
+  nav a,
+  nav button,
+  button {
+    font-family: var(--font-sans);
+    font-weight: 500;
+  }
+
+  /* Tables, inputs, chatbot & notifications: NB International Pro Regular 400 */
+  table,
+  td,
+  input,
+  textarea,
+  select {
+    font-family: var(--font-sans);
+    font-weight: 400;
+  }
+}
+
+/* Explicit utility for dashboard statistics (NB International Pro Medium 500) */
+.font-stat {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars for tables and sidebar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5CE;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A39B;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
