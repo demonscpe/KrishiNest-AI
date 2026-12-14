@@ -85,32 +85,8 @@ body {
 @tailwind utilities;
 
 
-@font-face {
-  font-family: "NB International Pro";
-  src: url("/fonts/NBInternationalPro-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "NB International Pro";
-  src: url("/fonts/NBInternationalPro-Medium.woff2") format("woff2");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "NB International Pro";
-  src: url("/fonts/NBInternationalPro-Bold.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
 :root {
-  --font-sans: "NB International Pro",
+  --font-sans: "Mona Sans Variable",
     "Noto Sans Telugu",
     "Noto Sans Devanagari",
     sans-serif;
@@ -164,7 +140,7 @@ body {
     letter-spacing: -0.01em;
   }
 
-  /* Navigation & buttons: NB International Pro Medium 500 */
+  /* Navigation and buttons */
   nav a,
   nav button,
   button {
@@ -172,7 +148,7 @@ body {
     font-weight: 500;
   }
 
-  /* Tables, inputs, chatbot & notifications: NB International Pro Regular 400 */
+  /* Tables, inputs, chatbot and notifications */
   table,
   td,
   input,
@@ -183,7 +159,7 @@ body {
   }
 }
 
-/* Explicit utility for dashboard statistics (NB International Pro Medium 500) */
+/* Dashboard statistics */
 .font-stat {
   font-family: var(--font-sans);
   font-weight: 500;

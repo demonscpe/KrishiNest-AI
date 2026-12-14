@@ -36,7 +36,7 @@ export function AppShell({ children }) {
     <div className="flex min-h-screen bg-[#F7F9F7] text-[#17251D]">
       <RoleSidebar />
 
-      <div className="flex min-w-0 flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+      <div className="flex min-w-0 flex-1 flex-col">
         {/* Top header */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[#E2E8E3] bg-white/95 px-3 backdrop-blur sm:h-16 sm:gap-3 sm:px-5">
           {/* Left: logo (mobile) + search */}
@@ -93,6 +93,7 @@ export function AppShell({ children }) {
                 )}
               </span>
             </Link>
+            <MobileNav />
           </div>
         </header>
 
@@ -103,7 +104,6 @@ export function AppShell({ children }) {
         
       </div>
 
-      <MobileNav />
     </div>
   );
 }
