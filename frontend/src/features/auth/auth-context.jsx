@@ -21,8 +21,7 @@ export function AuthProvider({ children }) {
             return;
         }
         try {
-            const me = await apiClient.authMe();
-            const profile = await apiClient.getMyProfile();
+            const [me, profile] = await Promise.all([apiClient.authMe(), apiClient.getMyProfile()]);
             if (version !== sessionVersion.current || getStoredTokens()?.uid !== me.uid) {
                 if (throwOnError) throw new ApiError(401, "session_changed", "Your session has changed. Please sign in again.");
                 return;

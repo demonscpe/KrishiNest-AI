@@ -57,3 +57,15 @@ class RefreshedTokens(BaseModel):
     id_token: str
     refresh_token: str
     expires_in: int
+
+
+class ChangeEmailRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    new_email: str = Field(min_length=3, max_length=254, pattern=EMAIL_PATTERN)
+    current_password: SecretStr = Field(min_length=1, max_length=128)
+
+
+class ChangePasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    current_password: SecretStr = Field(min_length=1, max_length=128)
+    new_password: SecretStr = Field(min_length=8, max_length=128)

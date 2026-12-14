@@ -12,6 +12,7 @@ from app.core.firebase import get_firebase_app
 from app.modules.auth.schemas import LoginRequest, PasswordResetRequest, RefreshRequest, RegisterRequest
 from app.modules.users.schemas import UserProfileInput
 from app.modules.users.service import UserService
+from app.modules.users.repository import UserRepository
 
 logger = logging.getLogger(__name__)
 IDENTITY_TOOLKIT_URL = "https://identitytoolkit.googleapis.com/v1"
@@ -50,7 +51,21 @@ class FirebaseAuthService:
                 "returnSecureToken": True,
             },
         )
-        self._create_profile(data, None)
+        profile = UserRepository().get_profile(data["localId"])
+        if profile is not None:
+            if profile.get("status", "active") != "active":
+                raise AppError(403, "account_disabled", "This account is not active.")
+            return self._tokens(data)
+        # Recover missing profiles using the verified account role.
+        try:
+            claims = auth.verify_id_token(data["idToken"], app=get_firebase_app(), check_revoked=True)
+        except (auth.InvalidIdTokenError, auth.ExpiredIdTokenError, auth.RevokedIdTokenError, auth.UserDisabledError) as exc:
+            raise AppError(401, "invalid_token", "The Firebase ID token is invalid or expired.") from exc
+        except FirebaseError as exc:
+            raise AppError(503, "authentication_unavailable", "Firebase authentication is unavailable.") from exc
+        if claims.get("uid") != data["localId"]:
+            raise AppError(401, "invalid_token", "The Firebase ID token does not match this account.")
+        self._create_profile(data, None, claims.get("role", "farmer"))
         return self._tokens(data)
 
     async def send_password_reset(self, payload: PasswordResetRequest) -> None:
@@ -65,6 +80,22 @@ class FirebaseAuthService:
         except AppError as exc:
             if exc.code != "invalid_credentials":
                 raise
+
+    async def reauthenticate(self, principal: Principal, current_password: str) -> str:
+        if not principal.email:
+            raise AppError(400, "email_required", "This account does not have an email address for password sign-in.")
+        data = await self._post("accounts:signInWithPassword", {"email": principal.email, "password": current_password, "returnSecureToken": True})
+        if data.get("localId") != principal.uid:
+            raise AppError(401, "invalid_credentials", "Could not verify this account.")
+        return data["idToken"]
+
+    async def request_email_change(self, principal: Principal, password: str, new_email: str) -> None:
+        token = await self.reauthenticate(principal, password)
+        await self._post("accounts:sendOobCode", {"requestType": "VERIFY_AND_CHANGE_EMAIL", "idToken": token, "newEmail": new_email})
+
+    async def change_password(self, principal: Principal, current_password: str, new_password: str) -> None:
+        token = await self.reauthenticate(principal, current_password)
+        await self._post("accounts:update", {"idToken": token, "password": new_password, "returnSecureToken": True})
 
     async def refresh(self, payload: RefreshRequest) -> dict[str, Any]:
         settings = get_settings()

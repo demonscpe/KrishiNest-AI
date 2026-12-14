@@ -1,50 +1,17 @@
 "use client";
-import { useState } from "react";
-import { Landmark, CalendarCheck } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ExternalLink, Landmark, Search, Sprout } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
-import { FilterBar } from "@/components/shared/filter-bar";
-import { DemoModuleNotice } from "@/components/shared/demo-notice";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DEMO_SCHEMES } from "@/features/demo/preview-data";
+import { schemes, SCHEMES_REVIEWED, getSchemeApplication } from "@/features/nursery/government-schemes";
+
+const categories = ["All topics", ...new Set(schemes.map(scheme => scheme.category))];
 export default function SchemesPage() {
-    const [search, setSearch] = useState("");
-    const filtered = DEMO_SCHEMES.filter((s) => s.name.toLowerCase().includes(search.toLowerCase()) ||
-        s.category.toLowerCase().includes(search.toLowerCase()));
-    return (<div className="space-y-6">
-      <PageHeader title="Government Schemes & Subsidies" description="Explore verified central and state agricultural subsidies for polyhouses, solar pumps, and micro-irrigation." breadcrumbs={[{ label: "Home", href: "/" }, { label: "Schemes" }]}/>
-
-      <DemoModuleNotice moduleName="Government Schemes Directory (Module 26)"/>
-
-      <FilterBar search={search} onSearchChange={setSearch} placeholder="Search scheme name or category..."/>
-
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((sch) => (<Card key={sch.id}>
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between gap-2">
-                <Badge>{sch.category}</Badge>
-                <span className="inline-flex items-center gap-1 text-[11px] text-[#64748B]">
-                  <CalendarCheck className="h-3.5 w-3.5 text-[#0A5030]"/>
-                  {sch.lastVerified}
-                </span>
-              </div>
-              <CardTitle className="mt-2 flex items-start gap-2">
-                <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-[#0A5030]"/>
-                <span>{sch.name}</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-xs text-[#64748B]">
-              <p>
-                <strong className="text-[#17251D]">Coverage:</strong> {sch.state}
-              </p>
-              <p>
-                <strong className="text-[#17251D]">Eligibility:</strong> {sch.eligibility}
-              </p>
-              <p className="rounded-[8px] bg-[#DCEEE3]/50 p-2.5 text-[#063820] font-medium">
-                {sch.benefit}
-              </p>
-            </CardContent>
-          </Card>))}
-      </div>
-    </div>);
+  const [search, setSearch] = useState(""), [category, setCategory] = useState("All topics"), [region, setRegion] = useState("all");
+  const filtered = useMemo(() => { const query = search.trim().toLocaleLowerCase(); return schemes.filter(item => (category === "All topics" || item.category === category) && (region === "all" || item.region === "All India" || item.region === region) && `${item.name} ${item.category} ${item.region} ${item.description} ${item.keywords}`.toLocaleLowerCase().includes(query)); }, [search, category, region]);
+  return <div className="space-y-6"><PageHeader title="Nursery schemes and support" description="Explore government programmes for nursery infrastructure, planting material, irrigation and finance." breadcrumbs={[{ label: "Nursery", href: "/nursery" }, { label: "Schemes" }]}/>
+    <div className="rounded-xl border border-[#cbded0] bg-[#f2f8f3] p-4 text-sm text-[#405349]"><strong>Check before applying.</strong> This is a curated guide, not a complete or live list. Eligibility, funding, deadlines and application windows can change. Confirm current rules with the official authority. Sources reviewed {SCHEMES_REVIEWED}.</div>
+    <section className="rounded-xl border bg-white p-5"><div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_220px_220px]"><label className="relative block text-sm font-medium">Search schemes<Search size={17} className="pointer-events-none absolute left-3 top-[34px] text-slate-400"/><input className="mt-1 w-full rounded-lg border py-2 pl-10 pr-3 text-sm" value={search} onChange={e => setSearch(e.target.value)} placeholder="Nursery, irrigation, subsidy..."/></label><label className="text-sm font-medium">Topic<select className="mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm" value={category} onChange={e => setCategory(e.target.value)}>{categories.map(item => <option key={item}>{item}</option>)}</select></label><label className="text-sm font-medium">Location<select className="mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm" value={region} onChange={e => setRegion(e.target.value)}><option value="all">All listed locations</option><option value="Telangana">Telangana + central schemes</option><option value="other">Other state / UT + central schemes</option></select></label></div><p aria-live="polite" className="mt-3 text-xs text-slate-500">{filtered.length} {filtered.length === 1 ? "programme" : "programmes"} shown{region === "other" ? ". State-specific listings for other states are not yet included." : ""}</p></section>
+    {filtered.length ? <div className="grid gap-4 lg:grid-cols-2">{filtered.map(item => <article key={item.id} className="flex flex-col rounded-xl border bg-white p-5"><div className="flex flex-wrap items-center gap-2 text-xs"><span className="rounded-full bg-[#eaf5ec] px-2.5 py-1 font-medium text-[#0A5030]">{item.category}</span><span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">{item.region}</span></div><h2 className="mt-3 flex items-start gap-2 text-lg font-semibold text-[#17251d]"><Landmark size={18} className="mt-1 shrink-0 text-green-800"/>{item.name}</h2><p className="mt-1 text-xs text-slate-500">{item.agency}</p><p className="mt-3 text-sm leading-6 text-slate-700">{item.description}</p><dl className="mt-3 space-y-3 text-sm"><div><dt className="font-semibold text-slate-800">Who may qualify</dt><dd className="mt-1 text-slate-600">{item.eligibility}</dd></div><div><dt className="font-semibold text-slate-800">Support</dt><dd className="mt-1 text-slate-600">{item.benefit}</dd></div><div><dt className="font-semibold text-slate-800">Next step</dt><dd className="mt-1 text-slate-600">{item.action}</dd></div></dl><div className="mt-5 border-t pt-4"><a href={getSchemeApplication(item.id).url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg bg-[#0A5030] px-4 py-2 text-sm font-semibold text-white hover:bg-green-900">{getSchemeApplication(item.id).label}<ExternalLink size={15}/><span className="sr-only"> (opens in a new tab)</span></a><p className="mt-2 text-xs leading-5 text-slate-500">{getSchemeApplication(item.id).note}</p></div><a href={item.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 self-start text-sm font-semibold text-[#0A5030] underline">{item.linkLabel}<ExternalLink size={15}/><span className="sr-only"> (opens in a new tab)</span></a></article>)}</div> : <div className="rounded-xl border border-dashed bg-white p-8 text-center"><Sprout className="mx-auto text-green-800"/><p className="mt-2 font-medium">No matching programmes</p><p className="mt-1 text-sm text-slate-500">Try another search or topic.</p></div>}
+    <section className="rounded-xl border bg-white p-5"><h2 className="font-semibold">Find more programmes</h2><p className="mt-2 text-sm text-slate-600">Search the government directory for schemes in your state and confirm details with your district horticulture office. Availability shown on official portals can change.</p><div className="mt-3 flex flex-wrap gap-4"><a href="https://www.myscheme.gov.in/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-green-800 underline">Search myScheme <ExternalLink size={14}/></a><a href="https://nhb.gov.in/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-green-800 underline">National Horticulture Board <ExternalLink size={14}/></a></div></section>
+  </div>;
 }

@@ -1,4 +1,6 @@
 import re
+import httpx
+from storage3.exceptions import StorageException
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -41,13 +43,20 @@ ALLOWED_CONTENT_TYPES = {
 }
 
 
+def _storage_call(operation):
+    try:
+        return operation()
+    except (StorageException, httpx.HTTPError) as exc:
+        raise AppError(503, "storage_unavailable", "Photo storage is unavailable. Please try again later.") from exc
+
+
 def validate_upload(request: UploadIntentRequest) -> None:
     if request.bucket not in ALLOWED_BUCKETS:
         raise AppError(422, "unsupported_bucket", "The requested storage bucket is not allowed.")
     if request.content_type.lower() not in ALLOWED_CONTENT_TYPES:
         raise AppError(415, "unsupported_file_type", "This file type is not allowed.")
-    if request.bucket == "nursery-images" and request.content_type.lower() not in {"image/jpeg", "image/png", "image/webp"}:
-        raise AppError(415, "unsupported_file_type", "Nursery photos must be JPEG, PNG, or WebP images.")
+    if request.bucket in {"nursery-images", "profile-images"} and request.content_type.lower() not in {"image/jpeg", "image/png", "image/webp"}:
+        raise AppError(415, "unsupported_file_type", "Profile and nursery photos must be JPEG, PNG, or WebP images.")
     if request.size_bytes > get_settings().max_upload_size_bytes:
         raise AppError(413, "file_too_large", "The file exceeds the configured size limit.")
 
@@ -72,7 +81,7 @@ class FileService:
         storage = get_supabase_client().storage
         session_id = str(uuid4())
         object_path = f"{owner_uid}/{session_id}/{safe_file_name(request.file_name)}"
-        result = storage.from_(request.bucket).create_signed_upload_url(object_path)
+        result = _storage_call(lambda: storage.from_(request.bucket).create_signed_upload_url(object_path))
         repository.create_upload_session(
             session_id,
             {
@@ -105,12 +114,20 @@ class FileService:
 
         bucket = session["bucket"]
         object_path = session["object_path"]
-        object_info = get_supabase_client().storage.from_(bucket).info(object_path)
+        object_info = _storage_call(lambda: get_supabase_client().storage.from_(bucket).info(object_path))
         metadata = object_info.get("metadata") or {}
-        actual_size = metadata.get("size")
-        if actual_size is None or int(actual_size) != int(session["size_bytes"]):
+        if not isinstance(metadata, dict):
+            metadata = {}
+        actual_size = object_info.get("size")
+        if actual_size is None:
+            actual_size = metadata.get("size")
+        try:
+            actual_size = int(actual_size)
+        except (TypeError, ValueError, OverflowError):
+            raise AppError(503, "storage_metadata_unavailable", "Could not verify the uploaded file size. Please try again.")
+        if actual_size != int(session["size_bytes"]):
             raise AppError(422, "uploaded_file_mismatch", "The uploaded file size did not match.")
-        actual_content_type = metadata.get("mimetype") or metadata.get("contentType")
+        actual_content_type = object_info.get("content_type") or object_info.get("contentType") or metadata.get("mimetype") or metadata.get("contentType")
         if (
             actual_content_type
             and actual_content_type.lower() != session["content_type"]
@@ -137,19 +154,18 @@ class FileService:
     def create_download_url(self, file_id: str, owner_uid: str) -> str:
         repository = FileRepository()
         file_data = self._owned_file(repository, file_id, owner_uid)
-        result = get_supabase_client().storage.from_(file_data["bucket"]).create_signed_url(
-            file_data["object_path"],
-            300,
-        )
+        result = _storage_call(lambda: get_supabase_client().storage.from_(file_data["bucket"]).create_signed_url(
+            file_data["object_path"], 300,
+        ))
         return result["signedURL"]
 
     def delete_file(self, file_id: str, owner_uid: str) -> None:
         ensure_database_writes_enabled()
         repository = FileRepository()
         file_data = self._owned_file(repository, file_id, owner_uid)
-        get_supabase_client().storage.from_(file_data["bucket"]).remove(
+        _storage_call(lambda: get_supabase_client().storage.from_(file_data["bucket"]).remove(
             [file_data["object_path"]]
-        )
+        ))
         repository.delete_file(file_id)
 
     def _owned_file(

@@ -4,8 +4,6 @@ import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { ShieldCheck, AlertTriangle, ArrowLeft } from "lucide-react";
-import { PublicNavbar } from "@/components/layout/public-navbar";
-import { SiteFooter } from "@/components/layout/site-footer";
 import { Timeline } from "@/components/shared/timeline";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { DemoModuleNotice } from "@/components/shared/demo-notice";
@@ -36,7 +34,7 @@ export default function PublicPassportPage({ params }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F7F9F7]">
-      <PublicNavbar />
+      
 
       <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -140,7 +138,7 @@ export default function PublicPassportPage({ params }) {
         )}
       </main>
 
-      <SiteFooter />
+      
     </div>
   );
 }

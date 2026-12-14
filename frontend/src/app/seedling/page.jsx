@@ -1,7 +1,5 @@
 import Link from "next/link";
 import { ArrowRight, QrCode, Sprout } from "lucide-react";
-import { PublicNavbar } from "@/components/layout/public-navbar";
-import { SiteFooter } from "@/components/layout/site-footer";
 import { Timeline } from "@/components/shared/timeline";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -12,7 +10,7 @@ import { formatNumber } from "@/lib/utils";
 export default function PublicSeedlingPage() {
   return (
     <div className="flex min-h-screen flex-col bg-[#F7F9F7] text-[#17251D]">
-      <PublicNavbar />
+      
       <main className="mx-auto w-full max-w-7xl flex-1 space-y-10 px-4 py-10 sm:px-6 lg:py-14">
         <section className="max-w-3xl space-y-4">
           <p className="inline-flex items-center gap-2 rounded-full bg-[#DCEEE3] px-3 py-1 text-xs font-medium text-[#063820]">
@@ -123,7 +121,7 @@ export default function PublicSeedlingPage() {
           </Card>
         </section>
       </main>
-      <SiteFooter />
+      
     </div>
   );
 }

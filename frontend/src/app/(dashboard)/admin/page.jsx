@@ -74,7 +74,7 @@ export default function AdminDashboardPage() {
         backendStatus="Health readiness below is live from FastAPI /health/ready; user/nursery moderation tables await Module 29 backend routes."
       />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
           label="FastAPI Status"
           value={health?.status ?? "Offline"}

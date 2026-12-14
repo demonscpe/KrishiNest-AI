@@ -6,6 +6,8 @@ from app.core.rate_limit import api_rate_limit, limiter
 from app.core.security import Principal, get_current_user
 from app.modules.auth.schemas import (
     AuthTokens,
+    ChangeEmailRequest,
+    ChangePasswordRequest,
     LoginRequest,
     PasswordResetRequest,
     RegisterRequest,
@@ -73,3 +75,17 @@ async def refresh(
     service: Annotated[FirebaseAuthService, Depends(get_auth_service)],
 ) -> RefreshedTokens:
     return await service.refresh(payload)
+
+
+@router.post("/change-email")
+@limiter.limit("3/minute")
+async def change_email(request: Request, payload: ChangeEmailRequest, principal: Annotated[Principal, Depends(get_current_user)], service: Annotated[FirebaseAuthService, Depends(get_auth_service)]):
+    await service.request_email_change(principal, payload.current_password.get_secret_value(), payload.new_email)
+    return {"message": "If the request is accepted, follow the verification link sent to your new email address. Your email changes only after verification."}
+
+
+@router.post("/change-password")
+@limiter.limit("3/minute")
+async def change_password(request: Request, payload: ChangePasswordRequest, principal: Annotated[Principal, Depends(get_current_user)], service: Annotated[FirebaseAuthService, Depends(get_auth_service)]):
+    await service.change_password(principal, payload.current_password.get_secret_value(), payload.new_password.get_secret_value())
+    return {"message": "Password changed. Sign in with your new password."}

@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { useAuth } from "@/features/auth/auth-context";
+import { SeedlingBatches } from "@/features/nursery/seedling-batches";
 import Link from "next/link";
 import { QrCode, History } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
@@ -11,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import { DEMO_BATCHES } from "@/features/demo/preview-data";
 import { formatNumber } from "@/lib/utils";
-export default function SeedlingsPage() {
+function DemoSeedlingsPage() {
     const [search, setSearch] = useState("");
     const [stage, setStage] = useState("ALL");
     const filtered = DEMO_BATCHES.filter((b) => {
@@ -96,4 +98,12 @@ export default function SeedlingsPage() {
         })}
       </div>
     </div>);
+}
+
+export default function SeedlingsPage() {
+  const { isLoading, isAuthenticated, role } = useAuth();
+  const nursery = isAuthenticated && role === "nursery_owner";
+  if (isLoading) return <p>Loading your nursery batches…</p>;
+  if (nursery) return <SeedlingBatches/>;
+  return <DemoSeedlingsPage/>;
 }

@@ -3,7 +3,7 @@ import "@fontsource-variable/mona-sans";
 import "./globals.css";
 export const metadata = {
     title: "KrishiNest-AI",
-    description: "Intelligent Cloud–Mobile Precision Agriculture with AI-Based Nursery Management, Digital Plant QR Passports, and IoT Crop Protection.",
+    description: "Intelligent Cloud–Mobile Precision Agriculture with AI-Based Nursery Management and Digital Plant QR Passports.",
     manifest: "/manifest.webmanifest",
     icons: {
         icon: "/icon.svg",

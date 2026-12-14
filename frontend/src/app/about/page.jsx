@@ -13,8 +13,6 @@ import {
   ArrowRight,
   Mail,
 } from "lucide-react";
-import { PublicNavbar } from "@/components/layout/public-navbar";
-import { SiteFooter } from "@/components/layout/site-footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -55,7 +53,7 @@ const ROLES = [
 export default function AboutPage() {
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F9F7] text-[#17251D]">
-      <PublicNavbar />
+      
 
       <main className="flex-1">
         <section className="border-b border-[#E2E8E3] bg-white py-10 sm:py-14">
@@ -239,7 +237,7 @@ export default function AboutPage() {
         </section>
       </main>
 
-      <SiteFooter />
+      
     </div>
   );
 }

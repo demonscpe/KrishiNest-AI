@@ -6,7 +6,7 @@ from app.main import create_app
 from app.modules.auth.router import get_auth_service
 from app.modules.auth.schemas import AuthTokens
 from app.core.config import Settings
-from app.modules.auth.schemas import RefreshRequest, RegisterRequest
+from app.modules.auth.schemas import LoginRequest, RefreshRequest, RegisterRequest
 from app.modules.auth.service import FirebaseAuthService
 import httpx
 
@@ -163,3 +163,35 @@ def test_registration_rejects_unapproved_roles_and_missing_nursery_details() -> 
     base = {"email": "new@example.test", "password": "password123"}
     assert client.post("/api/v1/auth/register", json={**base, "role": "super_admin"}).status_code == 422
     assert client.post("/api/v1/auth/register", json={**base, "role": "nursery_owner"}).status_code == 422
+
+
+def test_login_profile_setup_uses_verified_account_role(monkeypatch) -> None:
+    import app.modules.auth.service as service_module
+    service = FirebaseAuthService()
+    captured = []
+
+    async def signin(endpoint, payload):
+        return {"localId": "u1", "email": "user@example.test", "idToken": "verified-token", "refreshToken": "refresh", "expiresIn": "3600"}
+
+    monkeypatch.setattr(service, "_post", signin)
+    monkeypatch.setattr(service, "_create_profile", lambda data, name, role: captured.append(role))
+    monkeypatch.setattr(service_module, "UserRepository", lambda: type("Repo", (), {"get_profile": lambda self, uid: None})())
+    monkeypatch.setattr(service_module, "get_firebase_app", lambda: "app")
+    for role in ("farmer", "nursery_owner"):
+        monkeypatch.setattr(service_module.auth, "verify_id_token", lambda token, app, check_revoked: {"uid": "u1", "role": role})
+        result = asyncio.run(service.login(LoginRequest(email="user@example.test", password="password123")))
+        assert result["uid"] == "u1"
+    assert captured == ["farmer", "nursery_owner"]
+
+
+def test_login_existing_profile_does_not_repeat_token_verification(monkeypatch) -> None:
+    import app.modules.auth.service as service_module
+    service = FirebaseAuthService()
+
+    async def signin(endpoint, payload):
+        return {"localId": "u1", "email": "user@example.test", "idToken": "id", "refreshToken": "refresh", "expiresIn": "3600"}
+
+    monkeypatch.setattr(service, "_post", signin)
+    monkeypatch.setattr(service_module, "UserRepository", lambda: type("Repo", (), {"get_profile": lambda self, uid: {"status": "active", "role": "nursery_owner"}})())
+    monkeypatch.setattr(service_module.auth, "verify_id_token", lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("unexpected verification")))
+    assert asyncio.run(service.login(LoginRequest(email="user@example.test", password="password123")))["uid"] == "u1"

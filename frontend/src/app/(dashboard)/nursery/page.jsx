@@ -1,111 +1,31 @@
 "use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Sprout, TrendingUp, AlertTriangle, Wallet, Plus, QrCode, Box, } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, } from "recharts";
+import { Sprout, Warehouse, Layers, TrendingUp, Package, AlertTriangle } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
-import { ChartCard } from "@/components/shared/chart-card";
-import { DemoModuleNotice } from "@/components/shared/demo-notice";
-import { StatusBadge } from "@/components/shared/status-badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DEMO_BATCHES, DEMO_NURSERY_SALES_CHART, DEMO_SEEDS, } from "@/features/demo/preview-data";
-import { formatCurrency, formatNumber } from "@/lib/utils";
+import { useAuth } from "@/features/auth/auth-context";
+import { apiClient } from "@/lib/api-client";
+
 export default function NurseryOwnerDashboardPage() {
-    const lowSeeds = DEMO_SEEDS.filter((s) => s.status !== "Healthy Stock");
-    return (<div className="space-y-6">
-      <PageHeader title="Nursery Owner Dashboard" description="Track seedling inventory, germination rates, batch mortality, revenue, and automated greenhouse health." breadcrumbs={[{ label: "Home", href: "/" }, { label: "Nursery Dashboard" }]} actions={<div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline">
-              <Link href="/digital-twin">
-                <Box className="h-4 w-4"/>
-                Digital Twin
-              </Link>
-            </Button>
-            <Button asChild>
-              <Link href="/seedlings">
-                <Plus className="h-4 w-4"/>
-                New Seedling Batch
-              </Link>
-            </Button>
-          </div>}/>
-
-      <DemoModuleNotice moduleName="Nursery Owner Operations (Modules 5–9, 27)"/>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Available Seedlings" value={formatNumber(39250)} hint="Across 3 active batches" icon={Sprout} trend="+8.4% vs last month"/>
-        <StatCard label="Avg Germination Rate" value="91.2%" hint="Target ≥ 88%" icon={TrendingUp} trend="+2.1%"/>
-        <StatCard label="Mortality Rate" value="2.8%" hint="Within safe threshold" icon={AlertTriangle} trend="-0.4%"/>
-        <StatCard label="Monthly Sales" value={formatCurrency(318000)} hint="Net margin 51%" icon={Wallet} trend="+14.2%"/>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <ChartCard title="Nursery Revenue vs Operating Expenses" description="Monthly seedling sales performance (INR)" className="lg:col-span-2">
-          <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={DEMO_NURSERY_SALES_CHART}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8E3"/>
-                <XAxis dataKey="month" stroke="#64748B" fontSize={12}/>
-                <YAxis stroke="#64748B" fontSize={12}/>
-                <Tooltip />
-                <Bar dataKey="revenue" name="Revenue (₹)" fill="#0A5030" radius={[6, 6, 0, 0]}/>
-                <Bar dataKey="expenses" name="Expenses (₹)" fill="#94C5A8" radius={[6, 6, 0, 0]}/>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </ChartCard>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Seed Stock &amp; Expiry Alerts</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {lowSeeds.map((seed) => (<div key={seed.id} className="rounded-[10px] border border-[#E2E8E3] bg-[#F7F9F7] p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-medium">{seed.name}</p>
-                  <StatusBadge label={seed.status} tone="warning"/>
-                </div>
-                <p className="mt-1 text-xs text-[#64748B]">
-                  {seed.quantityKg} kg left · Exp: {seed.expiryDate}
-                </p>
-              </div>))}
-            <Button asChild variant="outline" size="sm" className="w-full">
-              <Link href="/seeds">Manage seed inventory</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Active Seedling Batches</CardTitle>
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/seedlings">View all batches</Link>
-          </Button>
-        </CardHeader>
-        <CardContent className="grid gap-3 md:grid-cols-3">
-          {DEMO_BATCHES.map((batch) => (<div key={batch.id} className="rounded-[10px] border border-[#E2E8E3] p-4 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-medium text-[#0A5030]">
-                  {batch.id}
-                </span>
-                <StatusBadge label={batch.grade} tone="success"/>
-              </div>
-              <p className="text-sm font-medium text-[#17251D]">{batch.crop}</p>
-              <p className="text-xs text-[#64748B]">
-                {batch.section} · {formatNumber(batch.availableCount)} available
-              </p>
-              <div className="flex gap-2 pt-1">
-                <Button asChild size="sm" variant="secondary" className="flex-1">
-                  <Link href={`/seedlings/${batch.id}/timeline`}>Timeline</Link>
-                </Button>
-                <Button asChild size="sm" variant="outline">
-                  <Link href={`/passport/${batch.id}`}>
-                    <QrCode className="h-3.5 w-3.5"/>
-                  </Link>
-                </Button>
-              </div>
-            </div>))}
-        </CardContent>
-      </Card>
-    </div>);
+  const { isAuthenticated, isLoading, role } = useAuth();
+  const [data, setData] = useState(null); const [error, setError] = useState("");
+  const [filters, setFilters] = useState({ from: "", to: "", crop: "", shed: "", batch: "" });
+  useEffect(() => { if (isLoading || !isAuthenticated || role !== "nursery_owner") return; let cancelled = false; Promise.all([apiClient.listNurserySheds(), apiClient.listNurseryBatches(), apiClient.listNurseryOrders(), apiClient.listNurseryIssues()]).then(([sheds, batches, orders, issues]) => { if (!cancelled) setData({ sheds, batches, orders, issues }); }).catch(e => { if (!cancelled) setError(e.message || "Unable to load your nursery."); }); return () => { cancelled = true; }; }, [isAuthenticated, isLoading, role]);
+  if (isLoading) return <p>Loading your nursery…</p>;
+  if (!isAuthenticated || role !== "nursery_owner") return <div className="rounded-xl border bg-white p-6"><h1 className="text-xl font-bold">Nursery owner sign-in required</h1><p className="mt-2 text-sm text-[#64748B]">Sign in with a Nursery account to view your dashboard.</p><Link className="mt-4 inline-block text-sm text-[#0A5030]" href="/login">Sign in →</Link></div>;
+  const active = data?.batches.filter(b => !b.is_sample && b.status === "active" && (!filters.from || b.sowing_date >= filters.from) && (!filters.to || b.sowing_date <= filters.to) && (!filters.crop || b.crop === filters.crop) && (!filters.shed || b.shed_id === filters.shed) && (!filters.batch || b.id === filters.batch)) || [];
+  const selectedSheds = data?.sheds.filter(s => !s.is_sample && (!filters.shed || s.id === filters.shed)) || [];
+  const seeds = active.reduce((sum, item) => sum + item.seed_quantity, 0); const germinated = active.reduce((sum, item) => sum + item.germinated_count, 0); const plants = active.reduce((sum, item) => sum + item.plant_count, 0);
+  const capacity = selectedSheds.reduce((sum, item) => sum + item.capacity, 0); const occupied = selectedSheds.reduce((sum, item) => sum + item.occupied, 0);
+  const crops = active.reduce((map, batch) => ({ ...map, [batch.crop]: (map[batch.crop] || 0) + batch.plant_count }), {});
+  const change = (key, value) => setFilters(old => ({ ...old, [key]: value }));
+  const selectClass = "mt-1 w-full rounded-lg border border-[#CBD5CE] bg-white px-3 py-2 text-sm";
+  return <div className="space-y-6"><PageHeader title="Nursery dashboard" description="A live overview of your saved sheds and active batches." breadcrumbs={[{ label: "Home", href: "/nursery" }, { label: "Dashboard" }]} actions={<Link href="/nursery-management" className="inline-flex rounded-lg bg-[#0A5030] px-4 py-2 text-sm font-medium text-white">Manage nursery →</Link>}/>
+    {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</div>}
+    {!data && !error ? <p className="text-sm text-[#64748B]">Loading nursery data…</p> : data && <><section className="grid gap-3 rounded-xl border bg-white p-4 sm:grid-cols-2 lg:grid-cols-5"><label className="text-xs font-medium">Sown from<input className={selectClass} type="date" value={filters.from} onChange={e => change("from", e.target.value)}/></label><label className="text-xs font-medium">Sown through<input className={selectClass} type="date" value={filters.to} onChange={e => change("to", e.target.value)}/></label><label className="text-xs font-medium">Crop<select className={selectClass} value={filters.crop} onChange={e => change("crop", e.target.value)}><option value="">All crops</option>{[...new Set(data.batches.filter(b => !b.is_sample).map(b => b.crop))].sort().map(crop => <option key={crop}>{crop}</option>)}</select></label><label className="text-xs font-medium">Shed<select className={selectClass} value={filters.shed} onChange={e => change("shed", e.target.value)}><option value="">All sheds</option>{data.sheds.filter(s => !s.is_sample).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label><label className="text-xs font-medium">Batch<select className={selectClass} value={filters.batch} onChange={e => change("batch", e.target.value)}><option value="">All batches</option>{data.batches.filter(b => !b.is_sample).map(b => <option key={b.id} value={b.id}>{b.crop} · {b.id.slice(0, 8)}</option>)}</select></label></section>
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-3"><StatCard label="Current plants" value={plants.toLocaleString()} hint="Plants in filtered active batches" icon={Sprout}/><StatCard label="Seeds sown" value={seeds.toLocaleString()} hint="Seeds in filtered active batches" icon={Sprout}/><StatCard label="Available spaces" value={Math.max(0, capacity - occupied).toLocaleString()} hint="In selected sheds, across all batches" icon={Warehouse}/><StatCard label="Active batches" value={active.length.toLocaleString()} hint="Filtered batches not closed" icon={Layers}/><StatCard label="Germination rate" value={seeds ? `${(germinated / seeds * 100).toFixed(1)}%` : "—"} hint="Filtered germinated / seeds sown" icon={TrendingUp}/><StatCard label="Shed occupancy" value={capacity ? `${(occupied / capacity * 100).toFixed(1)}%` : "—"} hint={`${occupied.toLocaleString()} / ${capacity.toLocaleString()} spaces in selected sheds`} icon={Warehouse}/><StatCard label="Pending orders" value={data.orders.filter(item => item.status === "pending").length.toLocaleString()} hint="All nursery orders awaiting fulfillment" icon={Package}/><StatCard label="Open issues" value={data.issues.filter(item => item.status === "open").length.toLocaleString()} hint="All manual logistics issues" icon={AlertTriangle}/></div>
+    <section className="rounded-xl border bg-white p-5"><h2 className="text-lg font-semibold">Your growing spaces</h2><p className="mt-1 text-sm text-[#64748B]">Occupancy includes all active batches in each selected shed.</p>{!selectedSheds.length ? <p className="mt-5 rounded-lg border border-dashed p-4 text-sm text-[#64748B]">No sheds yet. Add a shed and a batch to see your nursery activity.</p> : <div className="mt-4 grid gap-3 md:grid-cols-2">{selectedSheds.map(shed => <div className="rounded-lg border p-4" key={shed.id}><h3 className="font-medium">{shed.name}</h3><p className="mt-1 text-sm text-[#64748B]">{shed.occupied.toLocaleString()} of {shed.capacity.toLocaleString()} spaces occupied · {shed.sections.length} sections</p></div>)}</div>}<Link href="/nursery-management" className="mt-4 inline-block text-sm font-medium text-[#0A5030]">View sheds, batches and orders →</Link></section>
+    <section className="rounded-xl border bg-white p-5"><h2 className="text-lg font-semibold">Plants by crop</h2><p className="mt-1 text-sm text-[#64748B]">Current plants in filtered active batches.</p>{Object.keys(crops).length === 0 ? <p className="mt-4 text-sm text-[#64748B]">No crop data matches these filters.</p> : <div className="mt-4 space-y-3">{Object.entries(crops).map(([name, count]) => <div key={name}><div className="flex justify-between gap-2 text-sm"><span>{name}</span><span>{count.toLocaleString()}</span></div><div className="mt-1 h-2 overflow-hidden rounded-full bg-[#e7efe8]"><div className="h-full rounded-full bg-[#228B50]" style={{ width: `${plants ? count / plants * 100 : 0}%` }}/></div></div>)}</div>}</section><p className="text-xs text-[#64748B]">Example sheds and batches are excluded from these figures. Irrigation, fertilizer, and live delivery tracking are not yet connected to saved records.</p></>}
+  </div>;
 }

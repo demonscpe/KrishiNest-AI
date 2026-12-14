@@ -17,7 +17,7 @@ class UserService:
         profile = self.repository.get_profile(principal.uid)
         if profile is None:
             raise AppError(404, "profile_not_found", "Create your profile to continue.")
-        return profile
+        return {**profile, "email": principal.email, "email_verified": bool(principal.claims.get("email_verified", False))}
 
     def create_profile(
         self,
@@ -26,6 +26,8 @@ class UserService:
     ) -> tuple[dict[str, Any], bool]:
         if payload.nursery_details is not None and principal.role != "nursery_owner":
             raise AppError(403, "permission_denied", "Only nursery owners can create nursery details.")
+        if payload.photo_file_id:
+            self._validate_profile_photo(principal.uid, payload.photo_file_id)
         if payload.nursery_details:
             self._validate_nursery_photos(principal.uid, payload.nursery_details.photo_file_ids)
         now = datetime.now(timezone.utc).isoformat()
@@ -49,6 +51,8 @@ class UserService:
     ) -> dict[str, Any]:
         if "nursery_details" in payload.model_fields_set and principal.role != "nursery_owner":
             raise AppError(403, "permission_denied", "Only nursery owners can update nursery details.")
+        if payload.photo_file_id:
+            self._validate_profile_photo(principal.uid, payload.photo_file_id)
         if payload.nursery_details:
             self._validate_nursery_photos(principal.uid, payload.nursery_details.photo_file_ids)
         if self.repository.get_profile(principal.uid) is None:
@@ -57,6 +61,12 @@ class UserService:
             principal.uid,
             payload.model_dump(exclude_unset=True),
         )
+
+    @staticmethod
+    def _validate_profile_photo(uid: str, file_id: str) -> None:
+        file_data = FileRepository().get_file(file_id)
+        if not file_data or file_data.get("owner_uid") != uid or file_data.get("bucket") != "profile-images" or file_data.get("status") != "available" or file_data.get("content_type") not in {"image/jpeg", "image/png", "image/webp"}:
+            raise AppError(422, "invalid_profile_photo", "Choose an uploaded profile image belonging to your account.")
 
     @staticmethod
     def _validate_nursery_photos(uid: str, photo_file_ids: list[str]) -> None:

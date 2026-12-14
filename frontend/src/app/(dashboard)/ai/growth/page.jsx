@@ -1,44 +1,33 @@
 "use client";
-import { useState } from "react";
-import { TrendingUp, Sprout, AlertTriangle } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, } from "recharts";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { Sprout, CalendarDays, TrendingUp } from "lucide-react";
+import { ResponsiveContainer, LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip, Legend } from "recharts";
 import { PageHeader } from "@/components/shared/page-header";
-import { StatCard } from "@/components/shared/stat-card";
-import { ChartCard } from "@/components/shared/chart-card";
-import { DemoModuleNotice } from "@/components/shared/demo-notice";
-import { StatusBadge } from "@/components/shared/status-badge";
-import { Select } from "@/components/ui/select";
-import { DEMO_BATCHES, DEMO_GROWTH_CHART } from "@/features/demo/preview-data";
+import { useAuth } from "@/features/auth/auth-context";
+import { apiClient } from "@/lib/api-client";
+import { spaceName } from "@/features/nursery/space-name";
+import { countHistory, growthMetrics } from "@/features/nursery/growth-metrics";
+
 export default function GrowthPredictionPage() {
-    const [selectedBatch, setSelectedBatch] = useState(DEMO_BATCHES[0].id);
-    return (<div className="space-y-6">
-      <PageHeader title="Growth & Germination Prediction" description="Compare observed seedling development with ML/rule-based growth horizons and mortality risk." breadcrumbs={[{ label: "Home", href: "/" }, { label: "Growth Prediction" }]} actions={<Select value={selectedBatch} onChange={(e) => setSelectedBatch(e.target.value)} className="h-10 w-64" aria-label="Select seedling batch">
-            {DEMO_BATCHES.map((b) => (<option key={b.id} value={b.id}>
-                {b.id} · {b.crop}
-              </option>))}
-          </Select>}/>
-
-      <DemoModuleNotice moduleName="Growth & Mortality Predictions (Module 12)"/>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard label="Germination Probability" value="92.4%" hint="Data sufficiency: Good (24 days)" icon={Sprout}/>
-        <StatCard label="Predicted Day-28 Height" value="15.8 cm" hint="±1.1 cm uncertainty band" icon={TrendingUp}/>
-        <StatCard label="Mortality Risk" value="Low (2.8%)" hint="Polyhouse humidity steady" icon={AlertTriangle}/>
-      </div>
-
-      <ChartCard title={`Observed vs Predicted Growth — ${selectedBatch}`} description="Dashed line denotes forecast horizon; solid line denotes recorded measurements" action={<StatusBadge label="Rule + Regression Preview" tone="info"/>}>
-        <div className="h-80 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={DEMO_GROWTH_CHART}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8E3"/>
-              <XAxis dataKey="day" stroke="#64748B" fontSize={12}/>
-              <YAxis stroke="#64748B" fontSize={12}/>
-              <Tooltip />
-              <Line type="monotone" dataKey="observedCm" name="Observed Height (cm)" stroke="#0A5030" strokeWidth={2.5}/>
-              <Line type="monotone" dataKey="predictedCm" name="Predicted Height (cm)" stroke="#12633E" strokeDasharray="5 5" strokeWidth={2}/>
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </ChartCard>
-    </div>);
+  const { isLoading: authLoading, isAuthenticated, role } = useAuth();
+  const [spaces, setSpaces] = useState([]), [batches, setBatches] = useState([]), [spaceId, setSpaceId] = useState(""), [batchId, setBatchId] = useState("");
+  const [revision, setRevision] = useState(0);
+  const [history, setHistory] = useState([]), [loading, setLoading] = useState(true), [historyLoading, setHistoryLoading] = useState(false), [error, setError] = useState(""), [historyError, setHistoryError] = useState("");
+  const load = useCallback(async () => { setLoading(true); setError(""); try { const [s,b] = await Promise.all([apiClient.listNurserySheds(), apiClient.listNurseryBatches()]); setSpaces(s); setBatches(b); setRevision(value => value + 1); } catch (err) { setError(err.message || "Could not load nursery records."); } finally { setLoading(false); } }, []);
+  useEffect(() => { if (authLoading) return; if (!isAuthenticated || role !== "nursery_owner") { setLoading(false); return; } void load(); }, [authLoading, isAuthenticated, role, load]);
+  useEffect(() => { if (!batchId) { setHistory([]); setHistoryLoading(false); setHistoryError(""); return; } let active = true; setHistory([]); setHistoryError(""); setHistoryLoading(true); apiClient.nurseryBatchHistory(batchId).then(result => { if (active) setHistory(countHistory(result)); }).catch(err => { if (active) setHistoryError(err.message || "Could not load batch history."); }).finally(() => { if (active) setHistoryLoading(false); }); return () => { active = false; }; }, [batchId, revision]);
+  const batch = batches.find(item => item.id === batchId && item.shed_id === spaceId);
+  const metrics = batch ? growthMetrics(batch) : null;
+  if (authLoading || loading) return <p>Loading your nursery records...</p>;
+  if (!isAuthenticated || role !== "nursery_owner") return <div className="rounded-xl border bg-white p-6"><h1 className="font-semibold">Nursery owner sign-in required</h1><p className="mt-2 text-sm text-slate-600">Sign in to view your nursery batches.</p><Link href="/login" className="mt-3 inline-block text-sm text-green-800 underline">Sign in</Link></div>;
+  const card = (title, value, note, Icon) => <div className="rounded-xl border bg-white p-4"><div className="flex justify-between gap-2"><p className="text-sm text-slate-500">{title}</p><Icon size={18} className="text-green-800"/></div><p className="mt-2 text-2xl font-bold text-[#0A5030]">{value}</p><p className="mt-1 text-xs text-slate-500">{note}</p></div>;
+  return <div className="space-y-6"><PageHeader title="Growth and germination" description="Follow recorded nursery batches and their expected-ready dates." breadcrumbs={[{ label: "Nursery", href: "/nursery" }, { label: "Growth and germination" }]} actions={<button type="button" onClick={() => void load()} className="rounded-lg border bg-white px-3 py-2 text-sm font-medium text-green-800">Refresh records</button>}/>
+    {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+    <section className="rounded-xl border bg-white p-5"><h2 className="font-semibold">Choose a batch</h2><div className="mt-3 grid gap-3 sm:grid-cols-2"><label className="text-sm font-medium">Polyhouse or shed<select className="mt-1 w-full rounded-lg border bg-white p-2" value={spaceId} onChange={e => { setSpaceId(e.target.value); setBatchId(""); }}><option value="">Select a growing space</option>{spaces.map(space => <option key={space.id} value={space.id}>{spaceName(space)}{space.is_sample ? " (sample)" : ""}</option>)}</select></label><label className="text-sm font-medium">Batch<select className="mt-1 w-full rounded-lg border bg-white p-2" disabled={!spaceId} value={batchId} onChange={e => setBatchId(e.target.value)}><option value="">Select a batch</option>{batches.filter(item => item.shed_id === spaceId).map(item => <option key={item.id} value={item.id}>{item.crop} - {item.variety} - {item.section} - {item.id.slice(0, 8)}{item.is_sample ? " (sample)" : ""}</option>)}</select></label></div>{!spaces.length && <p className="mt-3 text-sm text-slate-600">Add a growing space and batch on <Link className="text-green-800 underline" href="/seedlings">Seedling batches</Link> first.</p>}{spaceId && !batches.some(item => item.shed_id === spaceId) && <p className="mt-3 text-sm text-slate-600">No batches are recorded in this space.</p>}</section>
+    {!batch ? <div className="rounded-xl border border-dashed bg-white p-8 text-center text-sm text-slate-500">Select a growing space and batch to see its recorded progress.</div> : <><section><div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-bold">{batch.crop} - {batch.variety}</h2><p className="mt-1 break-all text-xs text-slate-500">Batch {batch.id} - {batch.section} - {batch.status === "closed" ? "Archived" : "Active"}{batch.is_sample ? " - Sample data" : ""}</p></div><Link href="/seedlings" className="text-sm font-medium text-green-800 underline">Update batch</Link></div></section>
+    <div className="grid gap-3 sm:grid-cols-3">{card("Days since sowing", metrics.age == null ? "Not available" : metrics.age < 0 ? "Not yet sown" : `${metrics.age} days`, `Sowing date: ${batch.sowing_date || "Not recorded"}`, CalendarDays)}{card("Recorded germination", metrics.germination == null ? "Not available" : `${metrics.germination.toFixed(1)}%`, `${batch.germinated_count.toLocaleString()} of ${batch.seed_quantity.toLocaleString()} seeds recorded as germinated`, Sprout)}{card("Expected ready", !batch.expected_ready_date ? "Not recorded" : metrics.invalidWindow ? "Check date" : metrics.daysToReady === 0 ? "Today" : metrics.daysToReady > 0 ? `In ${metrics.daysToReady} days` : `${Math.abs(metrics.daysToReady)} days past`, batch.expected_ready_date ? `Nursery estimate: ${batch.expected_ready_date}` : "Add an expected-ready date in the batch.", TrendingUp)}</div>
+    <section className="rounded-xl border bg-white p-5"><h3 className="font-semibold">Expected timeline</h3><p className="mt-1 text-sm text-slate-600">Recorded stage: <strong>{batch.growth_stage}</strong>. Current plants: <strong>{batch.plant_count.toLocaleString()}</strong>.{batch.tray_count ? ` Trays: ${batch.tray_count}.` : " Tray count not recorded."}</p>{metrics.progress != null ? <><div className="mt-4 h-3 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Time elapsed between sowing and expected ready date" aria-valuenow={metrics.progress} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-green-700" style={{ width: `${metrics.progress}%` }}/></div><div className="mt-2 flex justify-between text-xs text-slate-500"><span>Sown {batch.sowing_date}</span><span>Expected {batch.expected_ready_date}</span></div><p className="mt-3 text-xs text-slate-500">{metrics.progress}% of the planned time has elapsed. This is calendar progress, not a measurement of plant growth or a readiness guarantee.</p></> : <p className="mt-3 text-sm text-amber-800">{metrics.invalidWindow ? "The expected-ready date must be after the sowing date to show a timeline." : "Add a valid expected-ready date to show the planned timeline."}</p>}</section>
+    <section className="rounded-xl border bg-white p-5"><h3 className="font-semibold">Recorded batch history</h3><p className="mt-1 text-sm text-slate-500">Counts saved when the batch was updated. Changes can include corrections, sales or dispatches.</p>{historyLoading ? <p className="mt-4 text-sm text-slate-500">Loading history...</p> : historyError ? <p role="alert" className="mt-4 text-sm text-red-700">{historyError}</p> : !history.length ? <p className="mt-4 text-sm text-slate-500">No batch history is available yet.</p> : <><div className="mt-4 h-72"><ResponsiveContainer width="100%" height="100%"><LineChart data={history}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="changedAt" tickFormatter={value => new Date(value).toLocaleDateString()} fontSize={11}/><YAxis allowDecimals={false} fontSize={11}/><Tooltip labelFormatter={value => new Date(value).toLocaleString()}/><Legend/><Line type="linear" dataKey="germinated" name="Germinated" stroke="#9a6700" strokeWidth={2} dot/><Line type="linear" dataKey="plants" name="Current plants" stroke="#0A5030" strokeWidth={2} dot/></LineChart></ResponsiveContainer></div><ul className="mt-4 max-h-48 space-y-2 overflow-auto text-xs text-slate-600">{history.slice().reverse().map(item => <li key={item.id}>{new Date(item.changedAt).toLocaleString()} - {item.germinated.toLocaleString()} germinated - {item.plants.toLocaleString()} plants{item.order ? " - order fulfilled" : ""}</li>)}</ul></>}</section><p className="text-xs text-slate-500">Height, disease, mortality and future growth cannot be reliably predicted from these records alone. The ready date is the date entered by the nursery, not an AI forecast.</p></>}
+  </div>;
 }

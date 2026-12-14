@@ -29,6 +29,11 @@ class Settings(BaseSettings):
     firebase_auth_emulator_host: str | None = None
     allow_production_writes: bool = False
 
+    openrouter_api_key: str | None = None
+    openrouter_chat_model: str = "google/gemini-3-flash-preview"
+    openrouter_vision_model: str = "google/gemini-3-flash-preview"
+    openrouter_speech_model: str = "fish-audio/s3-pro:free"
+
     supabase_url: str | None = None
     supabase_service_role_key: str | None = None
     supabase_secret_key: str | None = None

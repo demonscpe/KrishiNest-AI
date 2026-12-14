@@ -172,14 +172,6 @@ export const DEMO_GROWTH_CHART = [
     { day: "Day 24", observedCm: 13.6, predictedCm: 13.4, survivalPct: 93 },
     { day: "Day 28 (Est)", observedCm: null, predictedCm: 15.8, survivalPct: 92 },
 ];
-export const DEMO_NURSERY_SALES_CHART = [
-    { month: "Jul", seedlings: 34000, revenue: 185000, expenses: 112000 },
-    { month: "Aug", seedlings: 41000, revenue: 224000, expenses: 129000 },
-    { month: "Sep", seedlings: 38500, revenue: 210000, expenses: 121000 },
-    { month: "Oct", seedlings: 52000, revenue: 289000, expenses: 148000 },
-    { month: "Nov", seedlings: 61500, revenue: 342000, expenses: 165000 },
-    { month: "Dec", seedlings: 58000, revenue: 318000, expenses: 154000 },
-];
 export const DEMO_IOT_TELEMETRY = [
     { time: "08:00", moisture: 62, tempC: 24.5, humidity: 72 },
     { time: "10:00", moisture: 58, tempC: 27.1, humidity: 66 },

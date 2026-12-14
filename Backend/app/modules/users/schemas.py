@@ -27,6 +27,9 @@ class NurseryDetails(BaseModel):
     delivery_available: bool = False
     delivery_radius_km: float | None = Field(default=None, gt=0, le=10000)
     photo_file_ids: list[str] = Field(default_factory=list, max_length=5)
+    operating_hours: str = Field(default="", max_length=200)
+    facilities: str = Field(default="", max_length=500)
+    team_contacts: str = Field(default="", max_length=500)
 
     @model_validator(mode="after")
     def validate_details(self) -> "NurseryDetails":
@@ -37,13 +40,24 @@ class NurseryDetails(BaseModel):
         return self
 
 
+class NotificationPreferences(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    orders: bool = True
+    planting: bool = True
+    seeds: bool = True
+    spaces: bool = True
+    issues: bool = True
+
+
 class UserProfileInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     display_name: str | None = Field(default=None, min_length=1, max_length=100)
     phone_number: str | None = Field(default=None, min_length=5, max_length=30)
     photo_url: str | None = Field(default=None, max_length=2048)
-    preferred_language: Literal["en", "te", "hi"] = "en"
+    photo_file_id: str | None = Field(default=None, max_length=80, pattern=r"^[A-Za-z0-9-]+$")
+    notification_preferences: NotificationPreferences | None = None
+    preferred_language: Literal["en", "te", "hi", "ta", "kn", "ml", "mr", "bn", "gu", "pa"] = "en"
     nursery_details: NurseryDetails | None = None
 
 
@@ -53,7 +67,9 @@ class UserProfilePatch(BaseModel):
     display_name: str | None = Field(default=None, min_length=1, max_length=100)
     phone_number: str | None = Field(default=None, min_length=5, max_length=30)
     photo_url: str | None = Field(default=None, max_length=2048)
-    preferred_language: Literal["en", "te", "hi"] | None = None
+    photo_file_id: str | None = Field(default=None, max_length=80, pattern=r"^[A-Za-z0-9-]+$")
+    notification_preferences: NotificationPreferences | None = None
+    preferred_language: Literal["en", "te", "hi", "ta", "kn", "ml", "mr", "bn", "gu", "pa"] | None = None
     nursery_details: NurseryDetails | None = None
 
     @model_validator(mode="after")
@@ -73,6 +89,8 @@ class UserProfileResponse(BaseModel):
     phone_number: str | None
     photo_url: str | None
     preferred_language: str
+    photo_file_id: str | None = None
+    notification_preferences: NotificationPreferences | None = None
     created_at: str
     updated_at: str
     nursery_details: NurseryDetails | None = None

@@ -1,0 +1,24 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { PageHeader } from "@/components/shared/page-header";
+import { Button } from "@/components/ui/button";
+import { nurserySchema } from "@/features/auth/auth-page";
+import { NurseryFields } from "@/features/auth/nursery-fields";
+import { PhotoLinks } from "@/features/nursery/photo-picker";
+import { useAuth } from "@/features/auth/auth-context";
+import { apiClient, uploadFileViaBackend } from "@/lib/api-client";
+
+export default function NurseryProfilePage() {
+  const { isAuthenticated, isLoading, role, refreshProfile } = useAuth();
+  const [loading, setLoading] = useState(true); const [error, setError] = useState(""); const [notice, setNotice] = useState(""); const [photos, setPhotos] = useState([]); const [existingPhotos, setExistingPhotos] = useState([]);
+  const { register, handleSubmit, watch, setValue, reset, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(z.object({ nursery: nurserySchema })), defaultValues: { nursery: { nursery_name: "", owner_name: "", registration_number: "", years_in_operation: "", address_line: "", village_town: "", mandal_taluk: "", district: "", state: "", pin_code: "", phone_number: "", whatsapp_number: "", latitude: "", longitude: "", nursery_type: "", categories: [], specialties: "", production_capacity: "", capacity_period: "month", delivery_available: false, delivery_radius_km: "", operating_hours: "", facilities: "", team_contacts: "" } } });
+  useEffect(() => { if (isLoading) return; if (!isAuthenticated || role !== "nursery_owner") { setLoading(false); return; } let cancelled = false; apiClient.getMyProfile().then(profile => { if (cancelled) return; const n = profile.nursery_details; if (n) { setExistingPhotos(n.photo_file_ids || []); reset({ nursery: { ...n, operating_hours: n.operating_hours || "", facilities: n.facilities || "", team_contacts: n.team_contacts || "", years_in_operation: String(n.years_in_operation), production_capacity: String(n.production_capacity), whatsapp_number: n.whatsapp_number || "", latitude: n.latitude == null ? "" : String(n.latitude), longitude: n.longitude == null ? "" : String(n.longitude), delivery_radius_km: n.delivery_radius_km == null ? "" : String(n.delivery_radius_km) } }); } }).catch(e => { if (!cancelled) setError(e.message); }).finally(() => { if (!cancelled) setLoading(false); }); return () => { cancelled = true; }; }, [isLoading, isAuthenticated, role, reset]);
+  async function save(values) { setError(""); setNotice(""); if (existingPhotos.length + photos.length > 5 || photos.some(file => !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024)) { setError("Use up to five JPEG, PNG, or WebP photos, each under 10 MB."); return; } try { const nursery = { ...values.nursery, delivery_radius_km: values.nursery.delivery_available ? values.nursery.delivery_radius_km : null, photo_file_ids: [...existingPhotos] }; await apiClient.updateMyProfile({ nursery_details: nursery }); for (const photo of photos) { const uploaded = await uploadFileViaBackend("nursery-images", photo); nursery.photo_file_ids.push(uploaded.file_id); await apiClient.updateMyProfile({ nursery_details: nursery }); setExistingPhotos([...nursery.photo_file_ids]); } setPhotos([]); await refreshProfile(); setNotice("Nursery profile saved."); } catch (e) { setError(`${e.message || "Could not save your profile."} Some changes or photos may already have been saved.`); } }
+  if (isLoading || loading) return <p>Loading nursery profile…</p>;
+  if (!isAuthenticated || role !== "nursery_owner") return <div className="rounded-xl border bg-white p-6"><h1 className="text-xl font-bold">Nursery owner sign-in required</h1><Link href="/login" className="mt-3 inline-block text-sm text-[#0A5030]">Sign in →</Link></div>;
+  return <div className="space-y-5"><PageHeader title="Nursery profile" description="Update your nursery’s business, location, inventory, and delivery details." breadcrumbs={[{ label: "Nursery", href: "/nursery-management" }, { label: "Profile" }]}/>{error && <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</div>}{notice && <div role="status" className="rounded-lg bg-[#edf7ed] p-3 text-sm text-[#155b31]">{notice}</div>}<form className="auth-form max-w-3xl rounded-xl border bg-white p-5" onSubmit={handleSubmit(save)}><PhotoLinks ids={existingPhotos}/><NurseryFields register={register} errors={errors} delivery={watch("nursery.delivery_available")} setValue={setValue} setPhotos={setPhotos} description="Changes are saved to your nursery profile."/><div className="mt-5"><Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Saving…" : "Save profile"}</Button></div></form></div>;
+}

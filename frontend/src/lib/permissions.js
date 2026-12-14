@@ -91,7 +91,7 @@ export const NAV_ITEMS = [
         href: "/qr-check",
         labelKey: "nav.qrCheck",
         icon: "QrCode",
-        roles: ["farmer", "nursery_owner", "nursery_worker", "agriculture_expert", "super_admin"],
+        roles: ["farmer", "nursery_owner"],
         section: "nursery",
     },
     // AI & Intelligence
@@ -176,32 +176,7 @@ export const NAV_ITEMS = [
         roles: ["farmer", "nursery_owner"],
         section: "agriculture",
     },
-    // IoT & Protection
-    {
-        key: "iot-devices",
-        href: "/iot/devices",
-        labelKey: "nav.iotDevices",
-        icon: "Cpu",
-        roles: ["nursery_owner", "farmer", "super_admin"],
-        section: "iot",
-    },
-    {
-        key: "iot-protection",
-        href: "/iot/protection",
-        labelKey: "nav.iotProtection",
-        icon: "ShieldAlert",
-        roles: ["farmer", "nursery_owner"],
-        section: "iot",
-    },
-    {
-        key: "iot-automation",
-        href: "/iot/automation",
-        labelKey: "nav.iotAutomation",
-        icon: "Workflow",
-        roles: ["nursery_owner", "farmer"],
-        section: "iot",
-    },
-    // Commerce & Finance
+    // Commerce
     {
         key: "marketplace",
         href: "/marketplace",
@@ -223,14 +198,6 @@ export const NAV_ITEMS = [
         href: "/forecasting",
         labelKey: "nav.forecasting",
         icon: "BarChart3",
-        roles: ["nursery_owner"],
-        section: "commerce",
-    },
-    {
-        key: "finance",
-        href: "/finance",
-        labelKey: "nav.finance",
-        icon: "Wallet",
         roles: ["nursery_owner"],
         section: "commerce",
     },
@@ -268,8 +235,30 @@ export const NAV_ITEMS = [
         section: "system",
     },
 ];
+export const FARMER_NAV = [
+    { key: "farmer-home", href: "/farmer", label: "Dashboard", icon: "Home", section: "overview", enabled: true },
+    { key: "lands", href: "/farms", label: "My Lands", icon: "MapPin", section: "myFarm", enabled: true },
+    { key: "plants", href: "/farmer/plants", label: "My Plants", icon: "Sprout", section: "myFarm", enabled: true },
+    { key: "weather", href: "/weather", label: "Weather", icon: "CloudSun", section: "myFarm", enabled: true },
+    { key: "water", href: "/farmer/water", label: "Water & Borewell", icon: "Droplets", section: "myFarm", enabled: true },
+    { key: "find-nurseries", href: "/nurseries", label: "Find Nurseries", icon: "Warehouse", section: "buyPlants", enabled: true },
+    { key: "marketplace", href: "/marketplace", label: "Marketplace", icon: "Store", section: "buyPlants", enabled: true },
+    { key: "orders", href: "/orders", label: "My Orders", icon: "Package", section: "buyPlants", enabled: true },
+    { key: "qr-check", href: "/qr-check", label: "Scan QR", icon: "QrCode", section: "buyPlants", enabled: true },
+    { key: "assistant", href: "/assistant", label: "AI Assistant", icon: "Bot", section: "aiHelp", enabled: true },
+    { key: "schemes", href: "/farmer/schemes", label: "Government Schemes", icon: "Landmark", section: "support", enabled: true },
+    { key: "links", href: "/farmer/links", label: "Useful Links", icon: "FileText", section: "support", enabled: true },
+    { key: "notifications", href: "/notifications", label: "Notifications", icon: "Bell", section: "support", enabled: true },
+    { key: "settings", href: "/settings", label: "Profile & Settings", icon: "Settings", section: "support", enabled: true },
+    { key: "disease", href: "/ai/plant-scan", label: "Disease Detection", icon: "ScanLine", section: "aiHelp", enabled: false },
+    { key: "crops", href: "/crops/recommend", label: "Crop Recommendations", icon: "Wheat", section: "myFarm", enabled: false },
+    { key: "fertilizers", href: "/fertilizers", label: "Fertilizer Calculator", icon: "FlaskConical", section: "myFarm", enabled: false },
+    { key: "irrigation", href: "/irrigation", label: "Irrigation Planning", icon: "Droplets", section: "myFarm", enabled: false },
+    { key: "devices", href: "/iot/devices", label: "Devices", icon: "Cpu", section: "myFarm", enabled: false },
+];
 export function getNavForRole(role) {
-    return NAV_ITEMS.filter((item) => item.roles.includes(role));
+    if (role === "farmer") return FARMER_NAV.filter(item => item.enabled);
+    return NAV_ITEMS.filter((item) => item.roles.includes(role) && !(role === "nursery_owner" && ["soil", "fertilizers"].includes(item.key)));
 }
 export function canAccessRoute(role, allowedRoles) {
     if (role === "super_admin")

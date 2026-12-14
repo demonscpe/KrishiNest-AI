@@ -1,73 +1,40 @@
 "use client";
-import { useState } from "react";
-import { Droplets, Power } from "lucide-react";
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, } from "recharts";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { Droplets, Save, Plus } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
-import { ChartCard } from "@/components/shared/chart-card";
-import { DemoModuleNotice } from "@/components/shared/demo-notice";
-import { CommandStatusBadge, DeviceStatusBadge } from "@/components/shared/device-status";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DEMO_IOT_TELEMETRY } from "@/features/demo/preview-data";
+import { useAuth } from "@/features/auth/auth-context";
+import { apiClient } from "@/lib/api-client";
+import { Irrigation3D } from "@/features/nursery/irrigation-3d";
+import { spaceName } from "@/features/nursery/space-name";
+import { footprint, insidePolygon, lineInside, scheduleTimes, waterEstimate } from "@/features/nursery/irrigation-plan";
+
+const blank = { name: "", batch_id: "", emitter_count: "", emitter_flow_lph: "", minutes_per_cycle: "", cycles_per_day: "", start_time: "08:00", interval_minutes: "" };
+const rectangle = [{ x: 0.05, y: 0.05 }, { x: 0.95, y: 0.05 }, { x: 0.95, y: 0.95 }, { x: 0.05, y: 0.95 }];
+const input = "mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm";
 export default function IrrigationPage() {
-    const [commandState, setCommandState] = useState("idle");
-    const [confirmOpen, setConfirmOpen] = useState(false);
-    const sendPumpCommand = () => {
-        setConfirmOpen(false);
-        setCommandState("pending");
-    };
-    return (<div className="space-y-6">
-      <PageHeader title="Smart Irrigation & Pump Control" description="Monitor zone soil moisture, watering schedules, and acknowledged pump commands with mandatory safety confirmation." breadcrumbs={[{ label: "Home", href: "/" }, { label: "Irrigation" }]}/>
-
-      <DemoModuleNotice moduleName="Smart Irrigation & MQTT Commands (Module 16)" backendStatus="Pump ON state is never displayed without device acknowledgement; commands remain Pending ACK until MQTT broker confirmation arrives."/>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <ChartCard title="Zone B2 Moisture Curve" description="24-hour substrate moisture (%)" className="lg:col-span-2" action={<DeviceStatusBadge online simulated/>}>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={DEMO_IOT_TELEMETRY}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8E3"/>
-                <XAxis dataKey="time" stroke="#64748B" fontSize={12}/>
-                <YAxis stroke="#64748B" fontSize={12}/>
-                <Tooltip />
-                <Area type="monotone" dataKey="moisture" name="Moisture %" stroke="#0A5030" fill="#DCEEE3" strokeWidth={2}/>
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </ChartCard>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Droplets className="h-5 w-5 text-[#0A5030]"/>
-              Manual Override Safeguard
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 text-sm">
-            <div className="rounded-[10px] border border-[#E2E8E3] bg-[#F7F9F7] p-3 space-y-1.5">
-              <p className="text-xs text-[#64748B]">Valve / Pump Status</p>
-              <p className="font-medium text-[#17251D]">
-                {commandState === "acknowledged"
-            ? "Misting Cycle Active (10 min limit)"
-            : "Standby (Pump OFF)"}
-              </p>
-              {commandState !== "idle" && (<CommandStatusBadge status={commandState}/>)}
-            </div>
-
-            <Button onClick={() => setConfirmOpen(true)} className="w-full" disabled={commandState === "pending"}>
-              <Power className="h-4 w-4"/>
-              Request 10-Min Misting Pulse
-            </Button>
-
-            <p className="text-xs text-[#64748B]">
-              Safety limit: unattended continuous runs are blocked; max single override is
-              10 minutes.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <ConfirmDialog open={confirmOpen} onOpenChange={setConfirmOpen} title="Confirm irrigation command" description="Send a 10-minute misting cycle command to Polyhouse Zone B2? The UI will show Pending ACK until hardware acknowledges." confirmLabel="Dispatch Command" onConfirm={sendPumpCommand}/>
-    </div>);
+  const { isAuthenticated, isLoading: authLoading, role } = useAuth();
+  const [spaces, setSpaces] = useState([]), [batches, setBatches] = useState([]), [layout, setLayout] = useState(null), [spaceId, setSpaceId] = useState("");
+  const [lines, setLines] = useState([]), [start, setStart] = useState(null), [drawing, setDrawing] = useState(false), [form, setForm] = useState(blank), [view, setView] = useState("2d");
+  const [loading, setLoading] = useState(true), [planLoading, setPlanLoading] = useState(false), [planReady, setPlanReady] = useState(false), [saving, setSaving] = useState(false), [dirty, setDirty] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
+  useEffect(() => { if (authLoading) return; if (!isAuthenticated || role !== "nursery_owner") { setLoading(false); return; } let active = true; Promise.all([apiClient.listNurserySheds(), apiClient.listNurseryBatches(), apiClient.getNurseryLayout()]).then(([s,b,l]) => { if (active) { setSpaces(s); setBatches(b); setLayout(l); } }).catch(e => { if (active) setError(e.message || "Could not load nursery records."); }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, [authLoading, isAuthenticated, role]);
+  useEffect(() => { if (!spaceId) { setPlanReady(false); setPlanLoading(false); return; } let active = true; setPlanLoading(true); setPlanReady(false); setError(""); apiClient.getIrrigationPlan(spaceId).then(plan => { if (active) { setLines(plan.lines || []); setDirty(false); setPlanReady(true); } }).catch(e => { if (active) setError(e.message || "Could not load the irrigation plan."); }).finally(() => { if (active) setPlanLoading(false); }); return () => { active = false; }; }, [spaceId]);
+  const space = spaces.find(s => s.id === spaceId), structure = layout?.structures?.find(item => item.shed_id === spaceId);
+  const polygon = useMemo(() => footprint(structure?.corners), [structure]); const outline = polygon || rectangle;
+  const relevantBatches = batches.filter(item => item.shed_id === spaceId && item.status === "active");
+  const total = lines.reduce((sum, item) => sum + (waterEstimate(item)?.perDay || 0), 0);
+  function selectSpace(value) { if (dirty && !window.confirm("Discard unsaved irrigation plan changes?")) return; setSpaceId(value); setLines([]); setStart(null); setDrawing(false); setForm(blank); setNotice(""); setError(""); }
+  function clickMap(event) { if (!drawing || !planReady || view !== "2d") return; const svg = event.currentTarget, rect = svg.getBoundingClientRect(); const point = { x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)), y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) }; if (!insidePolygon(point, outline)) { setError("Choose a point inside the displayed polyhouse outline."); return; } setError(""); if (!start) { setStart(point); return; } if (Math.hypot(point.x - start.x, point.y - start.y) < 0.015 || !lineInside(start, point, outline)) { setError("Choose a different endpoint so the line stays inside the outline."); return; } const estimate = waterEstimate(form); if (!form.name.trim() || !estimate || !Number.isInteger(Number(form.emitter_count)) || !Number.isInteger(Number(form.cycles_per_day)) || Number(form.emitter_count) > 100000 || Number(form.emitter_flow_lph) > 10000 || !scheduleTimes(form)) { setError("Enter a line name, whole emitter and cycle counts, flow rate, duration, start time and a valid same-day cycle interval before drawing."); return; } const line = { ...form, id: crypto.randomUUID(), start, end: point, batch_id: form.batch_id || null, emitter_count: Number(form.emitter_count), emitter_flow_lph: Number(form.emitter_flow_lph), minutes_per_cycle: Number(form.minutes_per_cycle), cycles_per_day: Number(form.cycles_per_day), interval_minutes: Number(form.cycles_per_day) > 1 ? Number(form.interval_minutes) : null }; setLines(old => [...old, line]); setStart(null); setDrawing(false); setDirty(true); setForm(blank); setNotice("Line added. Save the plan to keep it."); }
+  async function save() { setSaving(true); setError(""); try { await apiClient.saveIrrigationPlan(spaceId, { lines }); setDirty(false); setNotice("Irrigation plan saved."); } catch(e) { setError(e.message || "Could not save the irrigation plan."); } finally { setSaving(false); } }
+  if (authLoading || loading) return <p>Loading nursery irrigation planner...</p>;
+  if (!isAuthenticated || role !== "nursery_owner") return <div className="rounded-xl border bg-white p-6"><h1 className="font-semibold">Nursery owner sign-in required</h1><p className="mt-2 text-sm text-slate-600">Sign in to plan irrigation for your growing spaces.</p><Link href="/login" className="mt-3 inline-block text-sm text-green-800 underline">Sign in</Link></div>;
+  return <div className="space-y-6"><PageHeader title="Polyhouse irrigation planner" description="Design irrigation lines and estimate water use from your measurements." breadcrumbs={[{ label: "Nursery", href: "/nursery" }, { label: "Irrigation planner" }]}/>
+    {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}{notice && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
+    <section className="rounded-xl border bg-white p-5"><label className="block max-w-md text-sm font-medium">Polyhouse or shed<select className={input} value={spaceId} disabled={saving} onChange={e => selectSpace(e.target.value)}><option value="">Select a growing space</option>{spaces.map(s => <option key={s.id} value={s.id}>{spaceName(s)}{s.is_sample ? " (sample)" : ""}</option>)}</select></label>{!spaces.length && <p className="mt-3 text-sm text-slate-600">Add a growing space on <Link href="/seedlings" className="text-green-800 underline">Seedling batches</Link> first.</p>}</section>
+    {space && <><div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"><section className="space-y-4 rounded-xl border bg-white p-5"><div className="flex flex-wrap justify-between gap-2"><div><h2 className="text-lg font-semibold">{spaceName(space)} - irrigation layout</h2><p className="text-xs text-slate-500">{polygon ? "Outline based on your marked map corners." : "Generic outline - mark this space on the digital twin to use its footprint."}</p></div><div className="flex gap-2"><button type="button" aria-pressed={view === "2d"} onClick={() => setView("2d")} className={`rounded border px-3 py-1 text-sm ${view === "2d" ? "bg-green-100" : ""}`}>2D plan</button><button type="button" aria-pressed={view === "3d"} onClick={() => { setView("3d"); setDrawing(false); setStart(null); }} className={`rounded border px-3 py-1 text-sm ${view === "3d" ? "bg-green-100" : ""}`}>3D view</button></div></div>
+      {planLoading ? <p>Loading saved plan...</p> : view === "3d" ? <Irrigation3D outline={outline} lines={lines}/> : <div className="overflow-hidden rounded-xl bg-[#e7f1e8] p-4"><svg viewBox="0 0 1000 600" preserveAspectRatio="none" onClick={clickMap} className={`h-72 w-full rounded-lg bg-[#d5e6d4] ${drawing && view === "2d" ? "cursor-crosshair" : ""}`} aria-label="Irrigation layout"><polygon points={outline.map(p => `${p.x * 1000},${p.y * 600}`).join(" ")} fill="#f8fbf5" stroke="#4d8060" strokeWidth="5"/>{lines.map(line => <g key={line.id}><line x1={line.start.x * 1000} y1={line.start.y * 600} x2={line.end.x * 1000} y2={line.end.y * 600} stroke="#1175a3" strokeWidth="9" strokeLinecap="round"/><circle cx={line.start.x * 1000} cy={line.start.y * 600} r="10" fill="#075985"/><text x={(line.start.x + line.end.x) * 500} y={(line.start.y + line.end.y) * 300 - 10} textAnchor="middle" fontSize="24" fill="#064e3b">{line.name}</text></g>)}{start && <circle cx={start.x * 1000} cy={start.y * 600} r="12" fill="#eab308"/>}</svg></div>}
+      <p className="text-xs text-slate-500">{view === "3d" ? "Drag to rotate and scroll to zoom. Emitters are representative, up to 30 per line; this is not a measured engineering model." : drawing ? start ? "Select the end of the line inside the outline." : "Select the start of the line inside the outline." : "Enter line details and choose Draw line to place it."} The line positions are relative to the footprint, not surveyed pipe measurements.</p><div className="flex items-center gap-2 text-sm"><Droplets size={18} className="text-blue-700"/><strong>{total.toLocaleString(undefined, { maximumFractionDigits: 2 })} L/day</strong><span className="text-slate-500">estimated total for all scheduled cycles</span></div><p className="text-xs text-slate-500">Estimate = emitters x flow (L/hour) x duration (hours) x cycles. Actual water use varies with pressure and equipment.</p></section>
+      <section className="space-y-3 rounded-xl border bg-white p-5"><h2 className="text-lg font-semibold">Add an irrigation line</h2><p className="text-xs text-slate-500">Enter values from your equipment and watering plan. No default flow or automatic watering is assumed.</p><fieldset disabled={!planReady || saving} className="space-y-3"><label className="block text-sm font-medium">Line name<input className={input} maxLength={100} value={form.name} onChange={e => setForm(old => ({ ...old, name: e.target.value }))}/></label><label className="block text-sm font-medium">Related batch (optional)<select className={input} value={form.batch_id} onChange={e => setForm(old => ({ ...old, batch_id: e.target.value }))}><option value="">No batch selected</option>{relevantBatches.map(b => <option key={b.id} value={b.id}>{b.crop} - {b.variety} - {b.section}</option>)}</select></label><div className="grid grid-cols-2 gap-3">{[["emitter_count", "Number of emitters", "1", "1", "100000"], ["emitter_flow_lph", "Flow per emitter (L/hour)", "0.01", "0.01", "10000"], ["minutes_per_cycle", "Minutes per cycle", "0.1", "0.1", "1440"], ["cycles_per_day", "Cycles per day", "1", "1", "24"]].map(([key,label,step,min,max]) => <label key={key} className="text-sm font-medium">{label}<input className={input} type="number" step={step} min={min} max={max} value={form[key]} onChange={e => setForm(old => ({ ...old, [key]: e.target.value }))}/></label>)}<label className="text-sm font-medium">First cycle time<input className={input} type="time" value={form.start_time} onChange={e => setForm(old => ({ ...old, start_time: e.target.value }))}/></label>{Number(form.cycles_per_day) > 1 && <label className="text-sm font-medium">Interval between cycles (minutes)<input className={input} type="number" min="1" max="1439" step="1" value={form.interval_minutes} onChange={e => setForm(old => ({ ...old, interval_minutes: e.target.value }))}/></label>}</div><button type="button" onClick={() => { setView("2d"); setStart(null); setDrawing(true); setError(""); }} className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#0A5030] px-4 py-2 font-semibold text-white"><Plus size={16}/> Draw line on plan</button>{drawing && <button type="button" onClick={() => { setDrawing(false); setStart(null); }} className="text-sm text-green-800 underline">Cancel drawing</button>}</fieldset></section></div>
+    <section className="rounded-xl border bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Watering plan</h2><p className="mt-1 text-sm text-slate-500">Times are a manual plan, not an automated schedule.</p></div><button type="button" disabled={!dirty || saving || !planReady || drawing} onClick={() => void save()} className="flex items-center gap-2 rounded-lg bg-green-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"><Save size={16}/>{saving ? "Saving..." : dirty ? "Save plan" : "Saved"}</button></div>{!planReady ? <p className="mt-3 text-sm text-slate-500">{planLoading ? "Loading the saved plan..." : "The saved plan is unavailable. Try selecting this space again."}</p> : lines.length ? <div className="mt-4 grid gap-3 md:grid-cols-2">{lines.map(line => { const amount = waterEstimate(line), linked = batches.find(b => b.id === line.batch_id); return <div key={line.id} className="rounded-lg border p-4 text-sm"><div className="flex justify-between gap-2"><strong>{line.name}</strong><button type="button" disabled={saving} onClick={() => { setLines(old => old.filter(item => item.id !== line.id)); setDirty(true); }} className="text-red-700 underline">Remove</button></div><p className="mt-2 text-slate-600">{linked ? `${linked.crop} - ${linked.variety}` : line.batch_id ? "Linked batch no longer available" : "No batch linked"}</p><p className="mt-1 text-slate-600">{line.emitter_count} emitters x {line.emitter_flow_lph} L/hour - {line.minutes_per_cycle} min - {line.cycles_per_day} cycles/day</p><p className="mt-1 text-slate-600">Planned times: {scheduleTimes(line)?.join(", ") || "Check schedule"} - {amount?.perCycle.toFixed(2)} L/cycle - {amount?.perDay.toFixed(2)} L/day</p></div>; })}</div> : <p className="mt-3 text-sm text-slate-500">No irrigation lines saved for this space.</p>}</section><div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">This is a planning estimate, not a live sensor reading or an automatic irrigation schedule. Check equipment, pressure, weather and plant needs with your nursery team before watering. No pump is connected.</div></>}
+  </div>;
 }

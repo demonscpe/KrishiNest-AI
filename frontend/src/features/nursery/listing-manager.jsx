@@ -1,0 +1,28 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+export function ListingManager({ listings, batches, busy, onEdit, onBulk }) {
+  const [selected, setSelected] = useState([]);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  const displayed = useMemo(() => listings.filter(listing => {
+    const batch = batches.find(item => item.id === listing.batch_id);
+    const text = `${batch?.crop || ""} ${batch?.variety || ""} ${batch?.section || ""} ${listing.batch_id}`.toLowerCase();
+    return (status === "all" || (status === "published") === listing.published) && text.includes(search.trim().toLowerCase());
+  }), [listings, batches, search, status]);
+  const activeIds = selected.filter(id => listings.some(item => item.batch_id === id));
+  const allVisible = displayed.length > 0 && displayed.every(item => activeIds.includes(item.batch_id));
+  async function run(action) {
+    const targets = listings.filter(item => activeIds.includes(item.batch_id));
+    if (action === "remove" && !window.confirm(`Remove ${targets.length} selected listing${targets.length === 1 ? "" : "s"}? Their nursery batches will remain unchanged.`)) return;
+    const succeeded = await onBulk(action, targets);
+    setSelected(current => current.filter(id => !succeeded.includes(id)));
+  }
+  if (!listings.length) return <div className="mt-5 rounded-xl border border-dashed border-[#d7e6d9] bg-[#f9fcf9] px-4 py-6 text-center"><p className="text-sm font-medium text-[#526b57]">No listings yet</p><p className="mt-1 text-xs text-[#849487]">Publish an active batch to share it with farmers.</p></div>;
+  return <div className="mt-5 space-y-3 border-t border-[#edf2ed] pt-5">
+    <div className="flex flex-wrap gap-2"><input className="min-w-0 flex-1 rounded-xl border border-[#dce6dd] px-3 py-2.5 text-sm outline-none focus:border-[#238356] focus:ring-2 focus:ring-[#d4eddd]" aria-label="Search your listings" placeholder="Search crop, variety or batch" value={search} onChange={e => setSearch(e.target.value)}/><select className="rounded-xl border border-[#dce6dd] bg-white px-3 py-2.5 text-sm text-[#405748]" aria-label="Filter your listings by status" value={status} onChange={e => setStatus(e.target.value)}><option value="all">All statuses</option><option value="published">Published</option><option value="hidden">Hidden</option></select></div>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-[#e3ece3] bg-[#f7faf6] p-3.5 text-sm text-[#536a59]"><label className="flex items-center gap-2"><input type="checkbox" disabled={busy || !displayed.length} checked={allVisible} onChange={e => setSelected(current => e.target.checked ? [...new Set([...current, ...displayed.map(item => item.batch_id)])] : current.filter(id => !displayed.some(item => item.batch_id === id)))}/>Select all visible</label><span>{activeIds.length} selected{activeIds.length > displayed.filter(item => activeIds.includes(item.batch_id)).length ? ` (${activeIds.length - displayed.filter(item => activeIds.includes(item.batch_id)).length} hidden by filters)` : ""}</span><button type="button" disabled={busy || activeIds.length !== 1 || !batches.some(item => item.id === activeIds[0] && item.status === "active" && !item.is_sample)} onClick={() => onEdit(listings.find(item => item.batch_id === activeIds[0]))} className="rounded-md font-medium text-[#286841] underline decoration-[#a8c7ac] underline-offset-4 hover:text-[#174e2e] disabled:opacity-40">Edit selected</button><button type="button" disabled={busy || !activeIds.length} onClick={() => void run("publish")} className="rounded-md font-medium text-[#286841] underline decoration-[#a8c7ac] underline-offset-4 hover:text-[#174e2e] disabled:opacity-40">Publish selected</button><button type="button" disabled={busy || !activeIds.length} onClick={() => void run("hide")} className="rounded-md font-medium text-[#286841] underline decoration-[#a8c7ac] underline-offset-4 hover:text-[#174e2e] disabled:opacity-40">Hide selected</button><button type="button" disabled={busy || !activeIds.length} onClick={() => void run("remove")} className="font-medium text-red-700 underline decoration-red-200 underline-offset-4 disabled:opacity-40">Remove selected</button></div>
+    {displayed.length ? <div className="grid gap-3 sm:grid-cols-2">{displayed.map(listing => { const batch = batches.find(item => item.id === listing.batch_id); return <div key={listing.id} className="rounded-xl border border-[#e2ebe2] bg-white p-4 text-sm transition hover:border-[#bed7c2]"><label className="flex items-start gap-2"><input className="mt-1" type="checkbox" disabled={busy} checked={activeIds.includes(listing.batch_id)} onChange={e => setSelected(current => e.target.checked ? [...current, listing.batch_id] : current.filter(id => id !== listing.batch_id))}/><span><strong>{batch ? `${batch.crop} - ${batch.variety}` : `Batch ${listing.batch_id.slice(0, 8)}`}</strong><span className="mt-1.5 block text-xs text-[#819085]">{batch?.section || "Batch unavailable"} - {listing.published ? "Published" : "Hidden"}{batch?.status === "closed" ? " - Batch archived" : ""}</span><span className="mt-1.5 block text-xs text-[#819085]">Batch {listing.batch_id.slice(0, 8)}</span></span></label><button type="button" disabled={busy || !batch || batch.status !== "active"} onClick={() => onEdit(listing)} className="ml-6 mt-3 text-xs font-semibold text-[#286841] underline underline-offset-4 disabled:opacity-40">Edit listing</button></div>; })}</div> : <p className="text-sm text-slate-500">No listings match these filters.</p>}
+  </div>;
+}

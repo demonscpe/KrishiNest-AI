@@ -1,74 +1,25 @@
-"use client";
-import { useState } from "react";
-import { Bell, CheckCheck } from "lucide-react";
+﻿"use client";
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { Bell, CheckCheck, RefreshCw } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
-import { DemoModuleNotice } from "@/components/shared/demo-notice";
-import { StatusBadge } from "@/components/shared/status-badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-const INITIAL_ALERTS = [
-    {
-        id: "n-1",
-        title: "Wildlife perimeter alert — CAM-04",
-        source: "IoT Crop Protection",
-        time: "Today · 05:18 AM",
-        severity: "High",
-        read: false,
-    },
-    {
-        id: "n-2",
-        title: "Teja S17 Chilli seed stock below 4 kg",
-        source: "Seed Inventory",
-        time: "Yesterday · 04:10 PM",
-        severity: "Warning",
-        read: false,
-    },
-    {
-        id: "n-3",
-        title: "Order ORD-2026-904 ready for nursery pickup",
-        source: "Marketplace",
-        time: "Yesterday · 11:25 AM",
-        severity: "Info",
-        read: true,
-    },
-];
+import { useAuth } from "@/features/auth/auth-context";
+import { useNotifications } from "@/features/notifications/notification-context";
+
 export default function NotificationsPage() {
-    const [alerts, setAlerts] = useState(INITIAL_ALERTS);
-    const markAllRead = () => {
-        setAlerts((prev) => prev.map((a) => ({ ...a, read: true })));
-    };
-    return (<div className="space-y-6">
-      <PageHeader title="Notifications & Alert History" description="Track real-time farm, nursery, IoT intrusion, and order updates." breadcrumbs={[{ label: "Home", href: "/" }, { label: "Notifications" }]} actions={<Button variant="outline" size="sm" onClick={markAllRead}>
-            <CheckCheck className="h-4 w-4"/>
-            Mark all read
-          </Button>}/>
-
-      <DemoModuleNotice moduleName="Notifications & FCM/WhatsApp Delivery (Module 22)"/>
-
-      <div className="space-y-3">
-        {alerts.map((alert) => (<Card key={alert.id} className={alert.read ? "opacity-80" : "border-[#0A5030]/40"}>
-            <CardContent className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
-              <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#DCEEE3] text-[#0A5030]">
-                  <Bell className="h-4 w-4"/>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-[#17251D]">{alert.title}</p>
-                  <p className="text-xs text-[#64748B]">
-                    {alert.source} · {alert.time}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <StatusBadge label={alert.severity} tone={alert.severity === "High"
-                ? "danger"
-                : alert.severity === "Warning"
-                    ? "warning"
-                    : "info"}/>
-                {!alert.read && <StatusBadge label="Unread" tone="success"/>}
-              </div>
-            </CardContent>
-          </Card>))}
-      </div>
-    </div>);
+  const { isAuthenticated, isLoading, role } = useAuth();
+  const { notifications, seen, markRead, refresh, loading, errors, updated } = useNotifications();
+  const [filter, setFilter] = useState("all"), [source, setSource] = useState("all"), [refreshing, setRefreshing] = useState(false);
+  const categories = [...new Set(notifications.map(item => item.source))];
+  const visible = useMemo(() => notifications.filter(item => (filter === "all" || (filter === "unread") === !seen.includes(item.id)) && (source === "all" || item.source === source)), [notifications, seen, filter, source]);
+  const unread = notifications.filter(item => !seen.includes(item.id)).length;
+  async function reload() { setRefreshing(true); try { await refresh(); } finally { setRefreshing(false); } }
+  return <div className="space-y-6"><PageHeader title="Notifications" description="Follow current nursery activity and marketplace requests." breadcrumbs={[{ label: "Home", href: "/" }, { label: "Notifications" }]} actions={isAuthenticated && ["nursery_owner", "farmer"].includes(role) ? <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void reload()} disabled={refreshing} className="inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm font-medium text-[#285b38] disabled:opacity-50"><RefreshCw size={16}/>{refreshing ? "Refreshing..." : "Refresh"}</button><button type="button" onClick={() => markRead(notifications.map(item => item.id))} disabled={!unread} className="inline-flex items-center gap-2 rounded-lg bg-[#145c36] px-3 py-2 text-sm font-medium text-white disabled:opacity-50"><CheckCheck size={16}/>Mark all read</button></div> : null}/>
+    {isLoading ? <p className="text-sm text-slate-500">Checking your account...</p> : !isAuthenticated ? <div className="rounded-xl border bg-white p-6 text-sm">Sign in to see your notifications. <Link className="font-semibold text-green-800 underline" href="/login">Sign in</Link></div> : !["nursery_owner", "farmer"].includes(role) ? <div className="rounded-xl border bg-white p-6 text-sm text-slate-600">Notifications are available for nursery owners and farmers.</div> : <>
+    <div className="rounded-xl border border-[#cfe3d2] bg-[#f2f8f2] p-4 text-sm leading-6 text-[#48614c]">These alerts reflect current records and recent activity. They refresh every minute while this app is open. Read status is saved in this browser. Estimated ready dates are reminders, not a quality assessment.</div>
+    {errors.length > 0 && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Could not refresh {errors.join(", ")}. Previously loaded information for these sources may be out of date.</div>}
+    <section className="rounded-xl border bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-[#1c3f29]">Your activity</h2><p className="mt-1 text-xs text-slate-500">{unread} unread · {notifications.length} current alerts{updated ? ` · Checked ${new Date(updated).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : ""}</p></div><div className="flex flex-wrap gap-2"><select value={filter} onChange={e => setFilter(e.target.value)} aria-label="Filter notifications by read status" className="rounded-lg border bg-white px-3 py-2 text-sm"><option value="all">All notifications</option><option value="unread">Unread</option><option value="read">Read</option></select><select value={source} onChange={e => setSource(e.target.value)} aria-label="Filter notifications by category" className="rounded-lg border bg-white px-3 py-2 text-sm"><option value="all">All categories</option>{categories.map(item => <option key={item} value={item}>{item}</option>)}</select></div></div></section>
+    {loading ? <p className="text-sm text-slate-500">Loading current activity...</p> : visible.length ? <div className="space-y-3">{visible.map(item => { const read = seen.includes(item.id); return <article key={item.id} className={`flex flex-wrap items-start justify-between gap-4 rounded-xl border bg-white p-4 ${read ? "border-[#e2eae3]" : "border-[#b0d3b8]"}`}><div className="flex min-w-0 gap-3"><div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${item.level === "attention" ? "bg-amber-50 text-amber-700" : "bg-green-50 text-green-800"}`}><Bell size={17}/></div><div><p className="font-semibold text-[#203e2a]">{item.title}</p><p className="mt-1 break-words text-sm text-slate-600">{item.detail}</p><p className="mt-2 text-xs text-slate-500">{item.source}{item.timestamp ? ` · ${new Date(item.timestamp).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}` : " · Current condition"}{!read ? " · Unread" : ""}</p></div></div><div className="flex items-center gap-3"><Link href={item.href} onClick={() => markRead([item.id])} className="text-sm font-semibold text-green-800 underline">View</Link>{!read && <button type="button" onClick={() => markRead([item.id])} className="text-sm text-slate-500 underline">Mark read</button>}</div></article>; })}</div> : <div className="rounded-xl border border-dashed bg-white p-8 text-center text-sm text-slate-500">{notifications.length ? "No notifications match these filters." : "No current notifications."}</div>}
+    </>}
+  </div>;
 }

@@ -1,5 +1,2 @@
-import { BrandPreloader } from "@/components/shared/brand-preloader";
-
-export default function DashboardLoading() {
-  return <BrandPreloader />;
-}
+﻿import { PageLoading } from "@/components/shared/page-loading";
+export default function Loading() { return <PageLoading />; }

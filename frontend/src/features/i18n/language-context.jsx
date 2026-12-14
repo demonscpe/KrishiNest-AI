@@ -3,15 +3,18 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import en from "@/messages/en.json";
 import te from "@/messages/te.json";
 import hi from "@/messages/hi.json";
+import { AUTH_TRANSLATIONS, LANGUAGE_OPTIONS } from "./extra-languages";
 const DICTIONARIES = { en, te, hi };
 const LanguageContext = createContext(undefined);
 const STORAGE_KEY = "krishinest_ai_lang";
 export function LanguageProvider({ children }) {
     const [language, setLanguageState] = useState("en");
     useEffect(() => {
+        document.cookie = "googtrans=; Max-Age=0; path=/";
+        document.cookie = `googtrans=; Max-Age=0; path=/; domain=${window.location.hostname}`;
         try {
             const saved = window.localStorage.getItem(STORAGE_KEY);
-            if (saved === "en" || saved === "te" || saved === "hi") {
+            if (LANGUAGE_OPTIONS.some(([code]) => code === saved)) {
                 setLanguageState(saved);
             }
         }
@@ -19,7 +22,9 @@ export function LanguageProvider({ children }) {
             // ignore storage failure
         }
     }, []);
+    useEffect(() => { document.documentElement.lang = language; }, [language]);
     const setLanguage = (lang) => {
+        if (!LANGUAGE_OPTIONS.some(([code]) => code === lang)) return;
         setLanguageState(lang);
         try {
             window.localStorage.setItem(STORAGE_KEY, lang);
@@ -30,7 +35,11 @@ export function LanguageProvider({ children }) {
     };
     const t = (path) => {
         const parts = path.split(".");
-        let current = DICTIONARIES[language];
+        if (parts[0] === "auth") {
+            const translated = AUTH_TRANSLATIONS[language]?.[parts[1]];
+            return translated && !translated.includes("?") ? translated : (AUTH_TRANSLATIONS.en[parts[1]] || path);
+        }
+        let current = DICTIONARIES[language] || DICTIONARIES.en;
         for (const part of parts) {
             if (current && typeof current === "object" && part in current) {
                 current = current[part];

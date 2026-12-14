@@ -5,7 +5,7 @@ import { apiClient, ApiError, uploadFileViaBackend } from "@/lib/api-client";
 import { useAuth } from "@/features/auth/auth-context";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-export function FileUploader({ bucket, accept = "image/jpeg,image/png,image/webp", maxSizeBytes = 10 * 1024 * 1024, label = "Upload to secure Supabase Storage", helperText = "Uses FastAPI signed upload session (/api/v1/files/upload-sessions)", onUploaded, }) {
+export function FileUploader({ bucket, accept = "image/jpeg,image/png,image/webp", maxSizeBytes = 10 * 1024 * 1024, label = "Upload to secure Supabase Storage", helperText = "Uses FastAPI signed upload session (/api/v1/files/upload-sessions)", onUploaded, onRemoved, }) {
     const { isAuthenticated } = useAuth();
     const inputRef = useRef(null);
     const [progress, setProgress] = useState(0);
@@ -68,6 +68,7 @@ export function FileUploader({ bucket, accept = "image/jpeg,image/png,image/webp
             setSignedDownloadUrl(null);
             setStatus("idle");
             setProgress(0);
+            onRemoved?.();
         }
         catch (err) {
             setErrorMsg(err instanceof ApiError ? err.message : "Failed to delete file.");

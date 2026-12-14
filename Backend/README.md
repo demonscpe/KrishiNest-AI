@@ -86,10 +86,61 @@ tokens; send the ID token as `Authorization: Bearer <token>` to protected routes
 Passwords and Firebase credentials are never stored in Firestore. Registration
 creates a Firestore user profile and audit entry. Read a profile with
 `GET /api/v1/users/me` and update allowed fields with `PATCH /api/v1/users/me`.
-The verified token supplies the user ID and email. Roles come only from
-Firebase Admin-set custom claims, default to `farmer`, and are not accepted from
-profile requests. Serve these authentication routes over HTTPS outside local
-development.
+The verified token supplies the user ID and email. Registration supports the
+`farmer` and `nursery_owner` roles; nursery registration requires business
+details. The server sets the corresponding Firebase custom claim and refreshes
+the ID token. Other roles cannot be selected through registration, and profile
+requests cannot change a role. The submitted license number is not automatically
+verified. Serve these authentication routes over HTTPS outside local development.
+
+Nursery photos are optional. Upload them after registration to the private
+`nursery-images` bucket, complete the upload, then attach the returned file IDs
+to the nursery profile. The API accepts only available nursery images owned by
+the signed-in user. If a photo upload fails after account creation, sign in to
+continue; the account and business details may already have been saved.
+
+## Nursery management
+
+The nursery dashboard, management page and schematic layout use the same
+Firestore records under the authenticated owner's `users/{uid}` document.
+Only `nursery_owner` accounts can use these APIs; staff membership and shared
+access are not implemented. Creating or moving a batch updates shed occupancy
+in a Firestore transaction. An order is not a reservation: stock is checked
+again and deducted once in the fulfillment transaction. Batch changes and
+fulfillments are recorded in the batch history. Optional shed and batch photos
+use the existing private Supabase upload flow and must belong to the owner.
+
+Seed lots are stored separately under each nursery owner. Their quantities are
+manually maintained in either seed counts or kilograms; saving a seedling
+batch does not automatically change a lot's balance. Lot updates use a revision
+number to reject stale edits and record a change history. A lot's unit is fixed
+when it is created so that counts and weights are not silently converted.
+Common seed types on the Seeds page are reference suggestions, not recorded
+stock. Seed-lot grades are manually entered internal labels and require an
+inspection date and notes; they are not an automatic assessment or official
+seed certification. Optional germination and purity figures are recorded test
+results rather than calculated grades.
+
+The dashboard's germination rate is germinated seeds divided by seeds sown in
+filtered active batches. Occupancy uses all active plants in the selected sheds;
+pending orders and open issues are nursery-wide. The layout is schematic and
+does not claim to represent measured placement. Stored irrigation plans are
+manual schedules and estimates, not live automation or sensor readings.
+Fertilization, transport-provider discovery, live tracking, marketplace listings
+and automated recommendations are not connected to these records yet; other
+existing modules may still contain sample data.
+
+## Nursery assistant
+
+The authenticated assistant uses the server-side `OPENROUTER_API_KEY` from
+`Backend/.env`; never expose this key in frontend code or public environment
+variables. Each nursery question retrieves matching guidance for the nursery,
+seedlings, seeds, irrigation, digital twin, orders, growth, forecasting and
+reports pages, plus relevant records scoped to the signed-in nursery owner.
+Retrieved records include batches, spaces, seed lots, orders, issues, manual
+irrigation plans and map structure names. Customer names, free-form notes and
+precise map coordinates are not sent to OpenRouter. The assistant does not
+control irrigation equipment or modify nursery records.
 
 Firestore creates the `users` and `audit_logs` collections when the first profile
 is written; Firestore does not need empty collections created ahead of time. The

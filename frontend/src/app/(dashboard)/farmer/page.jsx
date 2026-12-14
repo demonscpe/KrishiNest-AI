@@ -1,138 +1,78 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { MapPin, CloudSun, QrCode, ScanLine, Package, Bot, Droplets, Sprout, } from "lucide-react";
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, } from "recharts";
+import { Bot, CloudSun, MapPin, Package, QrCode, Sprout } from "lucide-react";
+import { useLanguage } from "@/features/i18n/language-context";
+import { useAuth } from "@/features/auth/auth-context";
+import { useFarmerFields } from "@/features/farmer/use-farmer-fields";
+import { Suggestions } from "@/features/farmer/farmer-resources";
+import { weatherDescription } from "@/features/weather/weather-data";
+import { apiClient } from "@/lib/api-client";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
-import { ChartCard } from "@/components/shared/chart-card";
-import { DemoModuleNotice } from "@/components/shared/demo-notice";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
-import { DEMO_IOT_TELEMETRY, DEMO_MARKETPLACE_ITEMS, DEMO_ORDERS, } from "@/features/demo/preview-data";
+
 export default function FarmerDashboardPage() {
-    const [selectedFarm, setSelectedFarm] = useState("Plot A · Guntur East (4.2 Acres)");
-    return (<div className="space-y-6">
-      <PageHeader title="Farmer Dashboard" description="Monitor your farm plots, weather advisories, seedling QR provenance, and irrigation readiness." breadcrumbs={[{ label: "Home", href: "/" }, { label: "Farmer Dashboard" }]} actions={<div className="flex flex-wrap items-center gap-2">
-            <Select value={selectedFarm} onChange={(e) => setSelectedFarm(e.target.value)} aria-label="Select farm" className="w-60 h-10">
-              <option>Plot A · Guntur East (4.2 Acres)</option>
-              <option>Plot B · Tenali Canal (2.8 Acres)</option>
-            </Select>
-            <Button asChild>
-              <Link href="/ai/plant-scan">
-                <ScanLine className="h-4 w-4"/>
-                Scan Plant
-              </Link>
-            </Button>
-          </div>}/>
-
-      <DemoModuleNotice moduleName="Farmer Workspace (Modules 13–24)"/>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Active Farm Area" value="7.0 Acres" hint={selectedFarm.split("·")[0]} icon={MapPin} trend="2 plots mapped"/>
-        <StatCard label="Field Weather" value="29°C · Clear" hint="Humidity 61% · 0 mm rain" icon={CloudSun} trend="Good transplant window"/>
-        <StatCard label="Soil Moisture (Zone 1)" value="58%" hint="Target range 50–68%" icon={Droplets} trend="Optimal"/>
-        <StatCard label="Active Seedling Orders" value={DEMO_ORDERS.length} hint="1 ready for pickup" icon={Package}/>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <ChartCard title="Field Moisture & Temperature (24h)" description="Simulated telemetry preview for irrigation planning" className="lg:col-span-2" action={<StatusBadge label="Simulated" tone="warning"/>}>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={DEMO_IOT_TELEMETRY}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8E3"/>
-                <XAxis dataKey="time" stroke="#64748B" fontSize={12}/>
-                <YAxis stroke="#64748B" fontSize={12}/>
-                <Tooltip />
-                <Area type="monotone" dataKey="moisture" name="Soil Moisture %" stroke="#0A5030" fill="#DCEEE3" strokeWidth={2}/>
-                <Area type="monotone" dataKey="tempC" name="Temp °C" stroke="#12633E" fill="#F7F9F7" strokeWidth={2}/>
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </ChartCard>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Quick Farmer Actions</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-2.5">
-            <Button asChild variant="secondary" className="justify-start">
-              <Link href="/qr-check">
-                <QrCode className="h-4 w-4"/>
-                Check Seedling QR Passport
-              </Link>
-            </Button>
-            <Button asChild variant="outline" className="justify-start">
-              <Link href="/ai/plant-scan">
-                <ScanLine className="h-4 w-4"/>
-                Diagnose Leaf Disease
-              </Link>
-            </Button>
-            <Button asChild variant="outline" className="justify-start">
-              <Link href="/crops/recommend">
-                <Sprout className="h-4 w-4"/>
-                Get Crop Recommendation
-              </Link>
-            </Button>
-            <Button asChild variant="outline" className="justify-start">
-              <Link href="/assistant">
-                <Bot className="h-4 w-4"/>
-                Ask AI in EN / తెలుగు / हिन्दी
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Recommended Verified Seedlings</CardTitle>
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/marketplace">View catalogue</Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {DEMO_MARKETPLACE_ITEMS.slice(0, 3).map((item) => (<div key={item.id} className="flex flex-col justify-between gap-2 rounded-[10px] border border-[#E2E8E3] p-3.5 sm:flex-row sm:items-center">
-                <div>
-                  <p className="text-sm font-medium text-[#17251D]">{item.title}</p>
-                  <p className="text-xs text-[#64748B]">
-                    {item.nursery} · {item.grade} · {item.ageDays} days old
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-[#0A5030]">
-                    ₹{item.priceInr}
-                  </span>
-                  <Button asChild size="sm" variant="outline">
-                    <Link href={`/passport/${item.qrToken}`}>QR</Link>
-                  </Button>
-                </div>
-              </div>))}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Recent Orders &amp; Alerts</CardTitle>
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/orders">All orders</Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {DEMO_ORDERS.map((order) => (<div key={order.id} className="flex items-center justify-between gap-3 rounded-[10px] border border-[#E2E8E3] p-3.5">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{order.item}</p>
-                  <p className="text-xs text-[#64748B]">
-                    {order.id} · {order.date}
-                  </p>
-                </div>
-                <StatusBadge label={order.status} tone={order.status === "Delivered" ? "success" : "info"}/>
-              </div>))}
-          </CardContent>
-        </Card>
-      </div>
-    </div>);
+  const { t } = useLanguage();
+  const { isAuthenticated, role, uid } = useAuth();
+  const records = useFarmerFields();
+  const [selectedId, setSelectedId] = useState("");
+  const [market, setMarket] = useState({ listings: [], orders: [], loading: true });
+  const [weather, setWeather] = useState({ status: "empty" });
+  const selected = records.fields.find(field => field.id === selectedId) || records.fields[0];
+  const boundary = selected?.boundary;
+  const lat = boundary?.length ? boundary.reduce((sum, p) => sum + p.lat, 0) / boundary.length : null;
+  const lng = boundary?.length ? boundary.reduce((sum, p) => sum + p.lng, 0) / boundary.length : null;
+  useEffect(() => {
+    let active = true;
+    setMarket({ listings: [], orders: [], loading: true });
+    Promise.allSettled([apiClient.listMarketplace(), isAuthenticated && role === "farmer" ? apiClient.listMarketplaceOrders() : Promise.resolve([])]).then(([l, o]) => {
+      if (active) setMarket({ listings: l.status === "fulfilled" ? l.value : [], orders: o.status === "fulfilled" ? o.value : [], listingsError: l.status === "rejected" ? l.reason.message : "", ordersError: o.status === "rejected" ? o.reason.message : "", loading: false });
+    });
+    return () => { active = false; };
+  }, [isAuthenticated, role, uid]);
+  useEffect(() => {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) { setWeather({ status: "empty" }); return; }
+    let active = true, controller;
+    const load = () => {
+      controller?.abort(); controller = new AbortController(); setWeather({ status: "loading" });
+      const params = new URLSearchParams({ latitude: String(lat), longitude: String(lng), current: "temperature_2m,relative_humidity_2m,weather_code", timezone: "auto" });
+      fetch(`https://api.open-meteo.com/v1/forecast?${params}`, { signal: controller.signal }).then(response => { if (!response.ok) throw new Error("Weather unavailable"); return response.json(); }).then(data => { if (!data.current || !Number.isFinite(data.current.temperature_2m)) throw new Error("Incomplete weather"); if (active) setWeather({ status: "ready", current: data.current, timezone: data.timezone_abbreviation || data.timezone }); }).catch(error => { if (active && error.name !== "AbortError") setWeather({ status: "error" }); });
+    };
+    load(); const timer = setInterval(load, 300000);
+    return () => { active = false; controller?.abort(); clearInterval(timer); };
+  }, [lat, lng]);
+  const area = records.fields.reduce((sum, field) => sum + (Number(field.area_m2) || 0), 0);
+  const activeCrops = records.crops.filter(crop => crop.status === "Planted");
+  const recentOrders = [...market.orders].sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+  return <div className="space-y-6">
+    <PageHeader title={t("farmerDashboard.title")} description={t("farmerDashboard.description")} breadcrumbs={[{ label: "Home", href: "/" }, { label: t("farmerDashboard.title") }]} actions={records.fields.length > 0 && <Select value={selected?.id || ""} onChange={event => setSelectedId(event.target.value)} aria-label="Select field for weather" className="h-10 w-60">{records.fields.map(field => <option key={field.id} value={field.id}>{field.name}</option>)}</Select>}/>
+    {records.status === "error" && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Farm records unavailable: {records.message}</p>}
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <StatCard label={t("farmerDashboard.area")} value={records.status === "ready" ? `${(area / 4046.8564224).toFixed(2)} acres` : records.status === "loading" ? "Loading..." : "Unavailable"} hint={records.status === "ready" ? `${records.fields.length} saved fields` : "Saved fields"} icon={MapPin}/>
+      <StatCard label={t("farmerDashboard.weather")} value={weather.status === "ready" ? `${weather.current.temperature_2m.toFixed(1)}°C` : weather.status === "loading" ? "Loading..." : "Unavailable"} hint={weather.status === "ready" ? `${selected.name} · ${weatherDescription(weather.current.weather_code)}` : weather.status === "loading" ? "Loading weather" : selected ? "Weather service unavailable" : "Add a field for local weather"} icon={CloudSun}/>
+      <StatCard label={t("farmerDashboard.crops")} value={records.status === "ready" ? activeCrops.length : "—"} hint={t("farmerDashboard.cropHint")} icon={Sprout}/>
+      <StatCard label={t("farmerDashboard.orders")} value={market.loading ? "..." : market.ordersError ? "—" : market.orders.filter(order => ["requested", "confirmed", "ready"].includes(order.status)).length} hint={market.ordersError ? "Orders unavailable" : "Marketplace requests"} icon={Package}/>
+    </div>
+    <div className="grid gap-6 lg:grid-cols-2">
+      <Card><CardHeader className="flex flex-row items-center justify-between"><CardTitle>{t("farmerDashboard.fields")}</CardTitle><Button asChild variant="ghost" size="sm"><Link href="/farms">{t("farmerDashboard.manageFields")}</Link></Button></CardHeader><CardContent className="space-y-3">
+        {records.status === "loading" ? <p role="status">{t("farmerDashboard.loadingRecords")}</p> : records.status === "ready" && records.fields.length ? records.fields.map(field => <div key={field.id} className="rounded-lg border p-3"><p className="font-medium">{field.name}</p><p className="text-sm text-slate-500">{(Number(field.area_m2 || 0) / 4046.8564224).toFixed(2)} acres{field.location ? ` · ${field.location}` : ""}</p><p className="mt-1 text-sm text-slate-600">{records.crops.filter(crop => crop.land_id === field.id && crop.status === "Planted").map(crop => [crop.crop, crop.variety].filter(Boolean).join(" · ")).join(", ") || t("farmerDashboard.noCrops")}</p></div>) : records.status === "ready" ? <p className="text-sm text-slate-600">No fields saved yet. <Link className="underline" href="/farms">{t("farmerDashboard.addField")}</Link>.</p> : <p className="text-sm text-slate-600">Farm records are unavailable.</p>}
+      </CardContent></Card>
+      <Card><CardHeader><CardTitle>{t("farmerDashboard.actions")}</CardTitle></CardHeader><CardContent className="grid gap-2.5">
+        <Button asChild variant="secondary" className="justify-start"><Link href="/farmer/plants"><Sprout className="h-4 w-4"/>{t("farmerDashboard.manageCrops")}</Link></Button>
+        <Button asChild variant="outline" className="justify-start"><Link href="/weather"><CloudSun className="h-4 w-4"/>{t("farmerDashboard.forecast")}</Link></Button>
+        <Button asChild variant="outline" className="justify-start"><Link href="/qr-check"><QrCode className="h-4 w-4"/>{t("farmerDashboard.qr")}</Link></Button>
+        <Button asChild variant="outline" className="justify-start"><Link href="/assistant"><Bot className="h-4 w-4"/>{t("farmerDashboard.assistant")}</Link></Button>
+        <p className="text-xs text-slate-500">{weather.status === "ready" ? `Weather model time: ${weather.current.time?.replace("T", " ")} ${weather.timezone || ""}. Source: Open-Meteo.` : "Weather is based on the selected field's mapped location."} Soil moisture readings are not connected.</p>
+      </CardContent></Card>
+    </div>
+    <Suggestions />
+    <div className="grid gap-6 lg:grid-cols-2">
+      <Card><CardHeader className="flex flex-row items-center justify-between"><CardTitle>{t("farmerDashboard.market")}</CardTitle><Button asChild variant="ghost" size="sm"><Link href="/marketplace">{t("farmerDashboard.catalogue")}</Link></Button></CardHeader><CardContent className="space-y-3">{market.loading ? <p role="status">Loading listings...</p> : market.listingsError ? <p role="alert" className="text-sm text-red-700">{market.listingsError}</p> : market.listings.length ? market.listings.slice(0, 3).map(item => <div key={item.id} className="rounded-lg border p-3"><p className="text-sm font-medium">{item.crop} - {item.variety}</p><p className="mt-1 text-xs text-slate-500">{item.plant_count} recorded plants · ₹{item.price_per_plant} per plant</p></div>) : <p className="text-sm text-slate-500">No marketplace listings available.</p>}</CardContent></Card>
+      <Card><CardHeader className="flex flex-row items-center justify-between"><CardTitle>{t("farmerDashboard.recent")}</CardTitle><Button asChild variant="ghost" size="sm"><Link href="/orders">{t("farmerDashboard.allOrders")}</Link></Button></CardHeader><CardContent className="space-y-3">{market.loading ? <p role="status">Loading orders...</p> : market.ordersError ? <p role="alert" className="text-sm text-red-700">{market.ordersError}</p> : recentOrders.length ? recentOrders.slice(0, 3).map(order => <div key={order.id} className="flex items-center justify-between gap-3 rounded-lg border p-3"><div><p className="text-sm font-medium">{order.crop} - {order.variety}</p><p className="text-xs text-slate-500">{order.plants} plants · Order {order.id.slice(0, 8)}</p></div><StatusBadge label={order.status} tone={order.status === "delivered" ? "success" : "info"}/></div>) : <p className="text-sm text-slate-500">No marketplace orders yet.</p>}</CardContent></Card>
+    </div>
+  </div>;
 }

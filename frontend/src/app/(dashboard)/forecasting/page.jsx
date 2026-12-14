@@ -1,41 +1,26 @@
 "use client";
-import { BarChart3, AlertTriangle, Sprout } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, } from "recharts";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { BarChart3, Package, Sprout, TrendingUp } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { PageHeader } from "@/components/shared/page-header";
-import { StatCard } from "@/components/shared/stat-card";
-import { ChartCard } from "@/components/shared/chart-card";
-import { DemoModuleNotice } from "@/components/shared/demo-notice";
-const FORECAST_DATA = [
-    { crop: "Tomato", historical: 42000, forecast: 51000 },
-    { crop: "Chilli", historical: 38000, forecast: 44500 },
-    { crop: "Brinjal", historical: 19000, forecast: 21500 },
-    { crop: "Marigold", historical: 12000, forecast: 16500 },
-];
+import { useAuth } from "@/features/auth/auth-context";
+import { apiClient } from "@/lib/api-client";
+import { calculateDemand } from "@/features/nursery/demand-forecast";
+
 export default function ForecastingPage() {
-    return (<div className="space-y-6">
-      <PageHeader title="Seasonal Demand Forecasting" description="Plan upcoming sowing volume using historical sales trends and regional Rabi/Kharif crop shifts." breadcrumbs={[{ label: "Home", href: "/" }, { label: "Demand Forecasting" }]}/>
-
-      <DemoModuleNotice moduleName="Nursery Demand Forecasting (Module 24)"/>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard label="Projected Next-Season Demand" value="133,500" hint="+19% YoY" icon={BarChart3}/>
-        <StatCard label="Recommended Tomato Sowing" value="52,000 trays" hint="High confidence" icon={Sprout}/>
-        <StatCard label="Shortage Risk Alert" value="Chilli Teja S17" hint="Increase buffer by 15%" icon={AlertTriangle}/>
-      </div>
-
-      <ChartCard title="Historical Sales vs Forecasted Seedling Demand" description="Units in seedlings per season">
-        <div className="h-80 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={FORECAST_DATA}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8E3"/>
-              <XAxis dataKey="crop" stroke="#64748B" fontSize={12}/>
-              <YAxis stroke="#64748B" fontSize={12}/>
-              <Tooltip />
-              <Bar dataKey="historical" name="Historical Sales" fill="#94C5A8" radius={[6, 6, 0, 0]}/>
-              <Bar dataKey="forecast" name="Forecasted Demand" fill="#0A5030" radius={[6, 6, 0, 0]}/>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </ChartCard>
-    </div>);
+  const { isAuthenticated, isLoading, role } = useAuth();
+  const [batches, setBatches] = useState([]), [orders, setOrders] = useState([]), [loading, setLoading] = useState(true), [error, setError] = useState(""), [loadedAt, setLoadedAt] = useState(null);
+  const load = useCallback(async () => { setLoading(true); setError(""); try { const [b,o] = await Promise.all([apiClient.listNurseryBatches(), apiClient.listNurseryOrders()]); setBatches(b); setOrders(o); setLoadedAt(Date.now()); } catch (err) { setError(err.message || "Could not load nursery records."); } finally { setLoading(false); } }, []);
+  useEffect(() => { if (isLoading) return; if (!isAuthenticated || role !== "nursery_owner") { setLoading(false); return; } void load(); }, [isLoading, isAuthenticated, role, load]);
+  const data = useMemo(() => calculateDemand(batches, orders, loadedAt || Date.now()), [batches, orders, loadedAt]);
+  if (isLoading || loading) return <p>Loading nursery demand records...</p>;
+  if (!isAuthenticated || role !== "nursery_owner") return <div className="rounded-xl border bg-white p-6"><h1 className="font-semibold">Nursery owner sign-in required</h1><p className="mt-2 text-sm text-slate-600">Sign in to view your nursery demand records.</p><Link href="/login" className="mt-3 inline-block text-sm text-green-800 underline">Sign in</Link></div>;
+  const card = (label, number, hint, Icon) => <div className="rounded-xl border bg-white p-4"><div className="flex justify-between text-sm text-slate-500">{label}<Icon size={18} className="text-green-800"/></div><p className="mt-2 text-2xl font-bold text-[#0A5030]">{number}</p><p className="mt-1 text-xs text-slate-500">{hint}</p></div>;
+  return <div className="space-y-6"><PageHeader title="Nursery demand planning" description="Use your recorded stock and orders to plan future production." breadcrumbs={[{ label: "Nursery", href: "/nursery" }, { label: "Demand planning" }]} actions={<button type="button" onClick={() => void load()} className="rounded-lg border bg-white px-3 py-2 text-sm text-green-800">Refresh records</button>}/>
+    {error ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p> : <><p className="text-xs text-slate-500">Nursery records loaded {new Date(loadedAt).toLocaleString()}. Sample batches are excluded. All quantities are individual plants.</p><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{card("Active plants", data.activePlants.toLocaleString(), `${data.readyPlants.toLocaleString()} recorded in ready-stage batches`, Sprout)}{card("Pending orders", data.pendingPlants.toLocaleString(), "Plants requested in unfulfilled orders", Package)}{card("Last 90 days fulfilled", data.recentFulfilled.toLocaleString(), `${data.fulfilledCount} fulfilled orders`, BarChart3)}{card("Next 30 days baseline", data.estimate == null ? "Not enough history" : data.estimate.toLocaleString(), data.estimate == null ? "Requires at least 90 days of order history and 2 recent fulfilled orders" : "Simple average of the last three 30-day periods", TrendingUp)}</div>
+    <section className="rounded-xl border bg-white p-5"><h2 className="font-semibold">Fulfilled orders over the last 90 days</h2><p className="mt-1 text-sm text-slate-500">Counts use fulfillment dates, not order creation dates.</p>{data.fulfilledCount ? <div className="mt-4 h-64"><ResponsiveContainer width="100%" height="100%"><BarChart data={data.periods}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="label" fontSize={11}/><YAxis allowDecimals={false} fontSize={11}/><Tooltip/><Bar dataKey="plants" name="Plants fulfilled" fill="#0A5030" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div> : <p className="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-500">No fulfilled orders were recorded in the last 90 days.</p>}{data.estimate != null && <p className="mt-3 text-sm text-slate-600">Baseline for the next 30 days: <strong>{data.estimate.toLocaleString()} plants</strong>. This repeats the recent average; it does not account for seasonality, new demand or future batch readiness.</p>}<p className="mt-3 text-xs text-slate-500">Order records span {data.historySpan} days. Missing or late-entered orders can make this baseline unreliable. No trend or seasonal forecast is inferred.</p></section>
+    <section className="rounded-xl border bg-white p-5"><h2 className="font-semibold">Pending orders against their batches</h2><p className="mt-1 text-sm text-slate-500">Pending orders are compared with the current count of their linked batch. A batch may not yet be ready to sell.</p>{data.coverage.length ? <><p className="mt-3 text-sm">Combined quantity exceeding linked active batches: <strong className={data.shortage ? "text-amber-800" : "text-green-800"}>{data.shortage.toLocaleString()} plants</strong></p><div className="mt-3 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b text-xs text-slate-500"><tr><th className="py-2 pr-4">Batch</th><th className="py-2 pr-4">Pending</th><th className="py-2 pr-4">Active plants</th><th className="py-2">Uncovered</th></tr></thead><tbody>{data.coverage.map(row => <tr key={row.id} className="border-b last:border-0"><td className="py-2 pr-4">{row.batch ? `${row.batch.crop} - ${row.batch.variety} (${row.id.slice(0,8)})${row.batch.status === "closed" ? " - archived" : ""}` : `Batch ${row.id?.slice(0,8) || "unknown"} unavailable`}</td><td className="py-2 pr-4">{row.pending.toLocaleString()}</td><td className="py-2 pr-4">{row.available.toLocaleString()}</td><td className="py-2">{row.shortage.toLocaleString()}</td></tr>)}</tbody></table></div></> : <p className="mt-3 text-sm text-slate-500">No pending orders recorded.</p>}</section>
+    <section className="rounded-xl border bg-white p-5"><h2 className="font-semibold">Fulfilled plants by crop</h2>{data.crops.length ? <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{data.crops.map(item => <div key={item.crop} className="rounded-lg bg-[#f2f8f3] p-3 text-sm"><strong>{item.crop}</strong><p className="mt-1 text-slate-600">{item.plants.toLocaleString()} plants in the last 90 days</p></div>)}</div> : <p className="mt-3 text-sm text-slate-500">No crop-linked fulfilled orders in the last 90 days.</p>}{data.unassigned > 0 && <p className="mt-2 text-xs text-amber-800">{data.unassigned.toLocaleString()} fulfilled plants have no available batch record and are not assigned to a crop.</p>}</section><p className="text-xs text-slate-500">The baseline is a planning aid based on recorded orders, not a guaranteed sales prediction or sowing recommendation.</p></>}
+  </div>;
 }

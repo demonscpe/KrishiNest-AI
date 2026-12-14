@@ -5,7 +5,7 @@ import { Camera, CameraOff, QrCode, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-export function QRScanner({ onVerifyToken, defaultToken = "" }) {
+export function QRScanner({ onVerifyToken, onScanData, defaultToken = "", title = "Scan or Verify Plant Passport QR", placeholder = "Enter plant passport token (e.g. NAI-TOM-2026-0041)", submitLabel = "Verify passport" }) {
     const [token, setToken] = useState(defaultToken);
     const [scanning, setScanning] = useState(false);
     const [cameraError, setCameraError] = useState(null);
@@ -31,6 +31,12 @@ export function QRScanner({ onVerifyToken, defaultToken = "" }) {
             const controls = await reader.decodeFromVideoDevice(undefined, videoRef.current, (result, err) => {
                 if (result) {
                     const rawText = result.getText().trim();
+                    if (onScanData) {
+                        setToken(rawText);
+                        onScanData(rawText);
+                        stopCamera();
+                        return;
+                    }
                     // Accept opaque token or passport path without arbitrary external redirects
                     const extracted = rawText.includes("/passport/")
                         ? rawText.split("/passport/").pop()?.split("?")[0] || rawText
@@ -53,22 +59,24 @@ export function QRScanner({ onVerifyToken, defaultToken = "" }) {
     const handleSubmit = (e) => {
         e.preventDefault();
         const cleaned = token.trim();
-        if (cleaned)
+        if (cleaned && onScanData)
+            onScanData(cleaned);
+        else if (cleaned)
             onVerifyToken(cleaned);
     };
     return (<Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <QrCode className="h-5 w-5 text-[#0A5030]"/>
-          Scan or Verify Plant Passport QR
+          {title}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <form onSubmit={handleSubmit} className="flex flex-col gap-2 sm:flex-row">
-          <Input value={token} onChange={(e) => setToken(e.target.value)} placeholder="Enter plant passport token (e.g. NAI-TOM-2026-0041)" aria-label="Plant passport token"/>
+          <Input value={token} onChange={(e) => setToken(e.target.value)} placeholder={placeholder} aria-label={placeholder}/>
           <Button type="submit" className="shrink-0">
             <Search className="h-4 w-4"/>
-            Verify passport
+            {submitLabel}
           </Button>
           <Button type="button" variant={scanning ? "destructive" : "secondary"} onClick={() => (scanning ? stopCamera() : void startCamera())} className="shrink-0">
             {scanning ? (<>

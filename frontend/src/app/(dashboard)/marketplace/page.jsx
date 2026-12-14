@@ -1,90 +1,90 @@
 "use client";
-import { useState } from "react";
+
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Store, QrCode, ShoppingCart, Check } from "lucide-react";
+import { ArrowUpRight, Info, Plus, Search, Sprout, Store } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
-import { FilterBar } from "@/components/shared/filter-bar";
-import { DemoModuleNotice } from "@/components/shared/demo-notice";
-import { StatusBadge } from "@/components/shared/status-badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select } from "@/components/ui/select";
-import { DEMO_MARKETPLACE_ITEMS } from "@/features/demo/preview-data";
-import { formatCurrency } from "@/lib/utils";
+import { MarketplaceCard } from "@/features/nursery/marketplace-card";
+import { ListingManager } from "@/features/nursery/listing-manager";
+import { useAuth } from "@/features/auth/auth-context";
+import { useNotifications } from "@/features/notifications/notification-context";
+import { apiClient } from "@/lib/api-client";
+
+const input = "mt-1.5 w-full rounded-xl border border-[#dce6dd] bg-white px-3 py-2.5 text-sm font-normal text-[#253b2d] outline-none transition focus:border-[#238356] focus:ring-2 focus:ring-[#d4eddd] disabled:bg-slate-100";
+const emptyForm = { batch_id: "", price_per_plant: "", price_per_tray: "", minimum_plants: "1", contact: "", published: true };
+
 export default function MarketplacePage() {
-    const [search, setSearch] = useState("");
-    const [cropFilter, setCropFilter] = useState("ALL");
-    const [cartIds, setCartIds] = useState([]);
-    const filtered = DEMO_MARKETPLACE_ITEMS.filter((item) => {
-        const matchesSearch = item.title.toLowerCase().includes(search.toLowerCase()) ||
-            item.nursery.toLowerCase().includes(search.toLowerCase());
-        const matchesCrop = cropFilter === "ALL" || item.crop === cropFilter;
-        return matchesSearch && matchesCrop;
-    });
-    const toggleCart = (id) => {
-        setCartIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
-    };
-    return (<div className="space-y-6">
-      <PageHeader title="Verified Seedling Marketplace" description="Discover graded seedlings from verified nurseries, inspect public QR passports, and reserve stock." breadcrumbs={[{ label: "Home", href: "/" }, { label: "Marketplace" }]} actions={<Button asChild variant="secondary">
-            <Link href="/orders">
-              <ShoppingCart className="h-4 w-4"/>
-              Selected ({cartIds.length})
-            </Link>
-          </Button>}/>
-
-      <DemoModuleNotice moduleName="Seedling Marketplace & Checkout (Module 23)"/>
-
-      <FilterBar search={search} onSearchChange={setSearch} placeholder="Search crop, variety, or nursery...">
-        <Select value={cropFilter} onChange={(e) => setCropFilter(e.target.value)} aria-label="Filter by crop" className="h-10 w-40">
-          <option value="ALL">All crops</option>
-          <option value="Tomato">Tomato</option>
-          <option value="Chilli">Chilli</option>
-          <option value="Brinjal">Brinjal</option>
-          <option value="Banana">Banana</option>
-        </Select>
-      </FilterBar>
-
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((item) => {
-            const inCart = cartIds.includes(item.id);
-            return (<Card key={item.id}>
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <StatusBadge label={item.grade} tone="success"/>
-                  <span className="text-xs text-[#64748B]">{item.location}</span>
-                </div>
-                <CardTitle className="mt-2 flex items-start gap-2">
-                  <Store className="mt-0.5 h-4 w-4 shrink-0 text-[#0A5030]"/>
-                  <span>{item.title}</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-sm">
-                <p className="text-xs text-[#64748B]">
-                  {item.nursery} · Age {item.ageDays} days · {item.stockTrays} units available
-                </p>
-                <div className="flex items-baseline justify-between">
-                  <span className="text-xl font-medium text-[#0A5030]">
-                    {formatCurrency(item.priceInr)}
-                  </span>
-                  <span className="text-xs text-[#64748B]">per {item.unit}</span>
-                </div>
-                <div className="flex gap-2 pt-1">
-                  <Button size="sm" variant={inCart ? "secondary" : "default"} className="flex-1" onClick={() => toggleCart(item.id)}>
-                    {inCart ? (<>
-                        <Check className="h-4 w-4"/>
-                        Reserved
-                      </>) : ("Reserve Batch")}
-                  </Button>
-                  <Button asChild size="sm" variant="outline">
-                    <Link href={`/passport/${item.qrToken}`}>
-                      <QrCode className="h-4 w-4"/>
-                      QR
-                    </Link>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>);
-        })}
-      </div>
-    </div>);
+  const { isAuthenticated, isLoading: authLoading, role, user } = useAuth();
+  const { refresh: refreshNotifications } = useNotifications();
+  const formRef = useRef(null), orderRef = useRef(null);
+  const [items, setItems] = useState([]), [batches, setBatches] = useState([]), [mine, setMine] = useState([]);
+  const [loading, setLoading] = useState(true), [catalogError, setCatalogError] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
+  const [search, setSearch] = useState(""), [crop, setCrop] = useState("all"), [stage, setStage] = useState("all");
+  useEffect(() => { const query = new URLSearchParams(window.location.search).get("search"); if (query) setSearch(query.slice(0, 150)); }, []);
+  const [editing, setEditing] = useState(false), [editingBatch, setEditingBatch] = useState(null), [saving, setSaving] = useState(false), [form, setForm] = useState(emptyForm);
+  const [orderForm, setOrderForm] = useState(null), [ordering, setOrdering] = useState(false);
+  const [quantities, setQuantities] = useState({}), [units, setUnits] = useState({});
+  async function refresh() { const records = await apiClient.listMarketplace(); setItems(records); setCatalogError(false); }
+  useEffect(() => { let live = true; apiClient.listMarketplace().then(data => { if (live) setItems(data); }).catch(e => { if (live) { setError(e.message); setCatalogError(true); } }).finally(() => { if (live) setLoading(false); }); return () => { live = false; }; }, []);
+  useEffect(() => { if (authLoading || !isAuthenticated || role !== "nursery_owner") return; let live = true; Promise.all([apiClient.listNurseryBatches(), apiClient.listMyListings()]).then(([records, listings]) => { if (live) { setBatches(records); setMine(listings); } }).catch(e => { if (live) setError(e.message); }); return () => { live = false; }; }, [authLoading, isAuthenticated, role]);
+  const crops = [...new Set(items.map(item => item.crop).filter(Boolean))].sort();
+  const filtered = useMemo(() => items.filter(item => (crop === "all" || item.crop === crop) && (stage === "all" || (stage === "ready" ? item.growth_stage === "ready" : item.growth_stage !== "ready")) && `${item.crop} ${item.variety} ${item.space} ${item.section}`.toLowerCase().includes(search.toLowerCase().trim())), [items, crop, stage, search]);
+  function edit(listing) { setEditingBatch(listing?.batch_id || null); setForm(listing ? { batch_id: listing.batch_id, price_per_plant: String(listing.price_per_plant), price_per_tray: listing.price_per_tray == null ? "" : String(listing.price_per_tray), minimum_plants: String(listing.minimum_plants), contact: listing.contact, published: listing.published } : emptyForm); setEditing(true); setNotice(""); requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })); }
+  async function save(e) { e.preventDefault(); setSaving(true); setError(""); try { await apiClient.saveMarketplaceListing({ ...form, price_per_plant: Number(form.price_per_plant), price_per_tray: form.price_per_tray ? Number(form.price_per_tray) : null, minimum_plants: Number(form.minimum_plants) }); const listings = await apiClient.listMyListings(); setMine(listings); await refresh(); setEditing(false); setNotice("Listing saved."); } catch (err) { setError(err.message); } finally { setSaving(false); } }
+  async function bulk(action, targets) {
+    setSaving(true); setError(""); setNotice("");
+    const succeeded = [], failures = [];
+    for (const listing of targets) {
+      try {
+        if (action === "remove") await apiClient.deleteMarketplaceListing(listing.batch_id);
+        else await apiClient.setMarketplaceVisibility(listing.batch_id, action === "publish");
+        succeeded.push(listing.batch_id);
+      } catch (err) { failures.push(`${listing.batch_id.slice(0, 8)}: ${err.message}`); }
+    }
+    if (succeeded.length) {
+      setMine(current => action === "remove" ? current.filter(item => !succeeded.includes(item.batch_id)) : current.map(item => succeeded.includes(item.batch_id) ? { ...item, published: action === "publish" } : item));
+      if (succeeded.includes(editingBatch)) { setEditing(false); setEditingBatch(null); }
+      setNotice(`${succeeded.length} listing${succeeded.length === 1 ? "" : "s"} ${action === "remove" ? "removed" : action === "hide" ? "hidden" : "published"}.`);
+      try { await refresh(); } catch (err) { failures.push(`Catalogue refresh: ${err.message}`); }
+    }
+    if (failures.length) setError(failures.join(" "));
+    setSaving(false);
+    return succeeded;
+  }
+  function startOrder(item, quantity, unit) {
+    setError(""); setNotice("");
+    if (!isAuthenticated || role !== "farmer") { setError("Sign in with a farmer account to request seedlings."); return; }
+    const plants = quantity * (unit === "tray" ? item.plants_per_tray : 1);
+    if (plants < item.minimum_plants || plants > item.plant_count || !Number.isInteger(quantity)) { setError("Choose a whole-number quantity within the listed minimum and recorded batch count."); return; }
+    setOrderForm({ request_id: crypto.randomUUID().replaceAll("-", ""), listing_id: item.id, expected_unit_price: unit === "tray" ? item.price_per_tray : item.price_per_plant, item, quantity, unit, farmer_name: user?.display_name || "", phone: user?.phone_number || "", fulfilment: "pickup", address: "", notes: "" });
+    requestAnimationFrame(() => orderRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+  async function submitOrder(event) {
+    event.preventDefault(); setOrdering(true); setError("");
+    try {
+      const { item, ...payload } = orderForm;
+      await apiClient.createMarketplaceOrder(payload);
+      setOrderForm(null); setNotice("Your order request has been sent. Track it on the Orders page.");
+      void refreshNotifications();
+    } catch (err) { setError(err.message); }
+    finally { setOrdering(false); }
+  }
+  const isOwner = isAuthenticated && role === "nursery_owner";
+  const readyCount = items.filter(item => item.growth_stage === "ready").length;
+  const clearFilters = () => { setSearch(""); setCrop("all"); setStage("all"); };
+  const availableBatches = batches.filter(batch => batch.status === "active" && !batch.is_sample && (batch.id === editingBatch || !mine.some(listing => listing.batch_id === batch.id)));
+  return <div className="space-y-6 pb-8">
+    <PageHeader title="Seedling marketplace" description="Discover nursery-grown seedlings and find the right variety for your farm." breadcrumbs={[{ label: "Home", href: "/" }, { label: "Marketplace" }]} actions={<div className="flex flex-wrap gap-2">{isAuthenticated && <Link href="/orders" className="inline-flex items-center rounded-xl border border-[#cfdfd2] bg-white px-4 py-2.5 text-sm font-semibold text-[#145c36]">{isOwner ? "Order requests" : "My orders"}</Link>}{isOwner && <button type="button" onClick={() => edit(null)} className="inline-flex items-center gap-2 rounded-xl bg-[#145c36] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0a4928]"><Plus size={16}/>Publish a batch</button>}</div>}/>
+    <section className="relative overflow-hidden rounded-2xl bg-[#174b31] px-6 py-7 text-white sm:px-8 sm:py-8"><div aria-hidden="true" className="absolute -right-12 -top-20 h-64 w-64 rounded-full border-[38px] border-white/[0.06]"/><div aria-hidden="true" className="absolute bottom-0 right-1/4 h-24 w-24 rounded-full bg-[#beddb5]/[0.07] blur-2xl"/><div className="relative flex flex-wrap items-end justify-between gap-6"><div className="max-w-xl"><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#c4e0bd]"><Sprout size={15}/>Grown with care</p><h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Find your next seedlings</h2><p className="mt-2 max-w-lg text-sm leading-6 text-[#d7e8d8]">Explore crops and varieties from nursery batches. Compare growing stages, prices and quantities, then contact the nursery.</p></div><div className="flex gap-8 border-white/20 sm:border-l sm:pl-8"><div><p className="text-2xl font-semibold">{loading ? "—" : items.length}</p><p className="mt-1 text-xs text-[#c8dfcd]">Visible listings</p></div><div><p className="text-2xl font-semibold">{loading ? "—" : readyCount}</p><p className="mt-1 text-xs text-[#c8dfcd]">Ready batches</p></div></div></div></section>
+    {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</div>}{notice && <div role="status" className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{notice}</div>}
+    {orderForm && <section ref={orderRef} className="rounded-2xl border border-[#d7e8d9] bg-white p-5 sm:p-6"><h2 className="text-lg font-semibold text-[#1a3826]">Request {orderForm.item.crop} - {orderForm.item.variety}</h2><p className="mt-1 text-sm text-slate-500">{orderForm.quantity} {orderForm.unit === "tray" ? "trays" : "plants"} ? Seedling subtotal {new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(orderForm.quantity * orderForm.expected_unit_price)}. The nursery will confirm availability and any delivery charge. No payment is collected here.</p><form onSubmit={submitOrder} className="mt-4 grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium">Your name<input required maxLength="120" className={input} value={orderForm.farmer_name} onChange={e => setOrderForm({ ...orderForm, farmer_name: e.target.value })}/></label><label className="text-sm font-medium">Phone number<input required minLength="5" maxLength="40" className={input} value={orderForm.phone} onChange={e => setOrderForm({ ...orderForm, phone: e.target.value })}/></label><label className="text-sm font-medium">Fulfilment<select className={input} value={orderForm.fulfilment} onChange={e => setOrderForm({ ...orderForm, fulfilment: e.target.value })}><option value="pickup">Nursery pickup</option><option value="delivery">Request delivery</option></select></label>{orderForm.fulfilment === "delivery" && <label className="text-sm font-medium">Delivery address<input required maxLength="500" className={input} value={orderForm.address} onChange={e => setOrderForm({ ...orderForm, address: e.target.value })}/></label>}<label className="text-sm font-medium sm:col-span-2">Notes (optional)<textarea maxLength="500" className={input} value={orderForm.notes} onChange={e => setOrderForm({ ...orderForm, notes: e.target.value })}/></label><div className="flex gap-3 sm:col-span-2"><button disabled={ordering} className="rounded-lg bg-[#145c36] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{ordering ? "Sending..." : "Send order request"}</button><button type="button" disabled={ordering} onClick={() => setOrderForm(null)} className="text-sm text-slate-600 underline">Cancel</button></div></form></section>}
+    {isOwner && <section className="rounded-2xl border border-[#dce8df] bg-white p-5 shadow-[0_4px_18px_rgba(23,62,38,0.04)] sm:p-6"><div className="flex flex-wrap items-start justify-between gap-4"><div className="flex gap-3"><div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#edf6ec] text-[#286943]"><Store size={20}/></div><div><h2 className="text-lg font-semibold text-[#1a3826]">Your listings</h2><p className="mt-1 text-sm text-[#75847a]">Manage the batches you share with farmers.</p></div></div><Link href="/seedlings" className="inline-flex items-center gap-1.5 rounded-lg border border-[#dce8df] px-3 py-2 text-sm font-medium text-[#316a45] hover:bg-[#f4f9f4]">Manage batches <ArrowUpRight size={15}/></Link></div>
+      {editing && <form ref={formRef} onSubmit={save} className="mt-5 rounded-xl border border-[#d9e9dc] bg-[#f7fbf7] p-4 sm:p-5"><div className="mb-4"><h3 className="font-semibold text-[#214a30]">{editingBatch ? "Edit listing" : "Publish a batch"}</h3><p className="mt-1 text-xs text-[#718277]">Set your prices and the contact details farmers can use to reach you.</p></div><div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium text-[#36503e]">Batch<select required disabled={Boolean(editingBatch)} value={form.batch_id} onChange={e => setForm({ ...form, batch_id: e.target.value })} className={input}><option value="">Select an active batch</option>{availableBatches.map(batch => <option key={batch.id} value={batch.id}>{batch.crop} - {batch.variety} - {batch.section} ({batch.id.slice(0, 8)})</option>)}</select>{!editingBatch && !availableBatches.length && <span className="mt-1 block text-xs font-normal text-[#78887d]">No unpublished active batches. Add one on the seedlings page.</span>}</label><label className="text-sm font-medium text-[#36503e]">Price per plant (INR)<input required type="number" min="0.01" step="0.01" className={input} value={form.price_per_plant} onChange={e => setForm({ ...form, price_per_plant: e.target.value })}/></label><label className="text-sm font-medium text-[#36503e]">Price per full tray (INR, optional)<input type="number" min="0.01" step="0.01" className={input} value={form.price_per_tray} onChange={e => setForm({ ...form, price_per_tray: e.target.value })}/></label><label className="text-sm font-medium text-[#36503e]">Minimum order (plants)<input required type="number" min="1" step="1" className={input} value={form.minimum_plants} onChange={e => setForm({ ...form, minimum_plants: e.target.value })}/></label><label className="text-sm font-medium text-[#36503e] sm:col-span-2">Public contact details<input required maxLength="150" className={input} value={form.contact} onChange={e => setForm({ ...form, contact: e.target.value })} placeholder="Phone number or email for farmer enquiries"/><span className="mt-1.5 block text-xs font-normal text-[#7b8b7f]">Visible to everyone viewing this listing.</span></label><label className="flex items-center gap-2 text-sm text-[#36503e]"><input type="checkbox" className="accent-[#145c36]" checked={form.published} onChange={e => setForm({ ...form, published: e.target.checked })}/>Make listing visible to farmers</label></div><div className="mt-5 flex flex-wrap gap-2"><button disabled={saving || !availableBatches.length} className="rounded-lg bg-[#145c36] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Saving..." : "Save listing"}</button><button type="button" onClick={() => setEditing(false)} className="rounded-lg border border-[#d4e2d6] bg-white px-4 py-2.5 text-sm font-medium text-[#4b6251]">Cancel</button></div></form>}
+      <ListingManager listings={mine} batches={batches} busy={saving} onEdit={edit} onBulk={bulk}/></section>}
+    <section aria-labelledby="catalogue-heading" className="space-y-4"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#6a9572]">Explore the nursery</p><h2 id="catalogue-heading" className="mt-1 text-xl font-semibold text-[#1d3c29]">Seedling catalogue</h2><p className="mt-1 text-sm text-[#7c8a80]">Browse by crop, variety and growing stage.</p></div><p aria-live="polite" className="text-sm text-[#7c8a80]">{loading ? "Loading listings..." : `${filtered.length} ${filtered.length === 1 ? "listing" : "listings"} found`}</p></div>
+      <div className="grid gap-3 rounded-2xl border border-[#e2eae2] bg-white p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_190px_190px] sm:p-5"><label className="relative text-xs font-semibold text-[#596e5e]">Search seedlings<Search size={16} className="pointer-events-none absolute left-3.5 top-[35px] text-[#8ca191]"/><input className={`${input} pl-10`} placeholder="Search crop, variety or location" value={search} onChange={e => setSearch(e.target.value)}/></label><label className="text-xs font-semibold text-[#596e5e]">Crop<select className={input} value={crop} onChange={e => setCrop(e.target.value)}><option value="all">All crops</option>{crops.map(value => <option key={value}>{value}</option>)}</select></label><label className="text-xs font-semibold text-[#596e5e]">Growth stage<select className={input} value={stage} onChange={e => setStage(e.target.value)}><option value="all">All stages</option><option value="ready">Ready</option><option value="growing">Growing</option></select></label></div>
+      <div className="flex items-start gap-2.5 rounded-xl bg-[#f0f6ed] px-4 py-3 text-xs leading-5 text-[#607a62]"><Info size={16} className="mt-0.5 shrink-0"/><p>Plant counts come from nursery records and are not reservations. Contact the nursery to confirm availability, pickup or delivery, and any delivery charges.</p></div>
+      {loading ? <div role="status" className="rounded-2xl border border-[#e3ece3] bg-white p-10 text-center text-sm text-[#829187]">Loading nursery listings...</div> : catalogError && !items.length ? <div className="rounded-2xl border border-[#e3ece3] bg-white p-10 text-center text-sm text-[#829187]">Listings could not be loaded. Please try again later.</div> : filtered.length ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{filtered.map(item => <MarketplaceCard key={item.id} item={item} quantity={quantities[item.id] ?? 1} unit={units[item.id] || "plant"} onRequest={startOrder} onQuantity={value => setQuantities(current => ({ ...current, [item.id]: value }))} onUnit={value => setUnits(current => ({ ...current, [item.id]: value }))}/>)}</div> : <div className="rounded-2xl border border-dashed border-[#cfded1] bg-white px-6 py-12 text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#edf6ec] text-[#608e69]"><Sprout size={25}/></div><h3 className="mt-4 font-semibold text-[#294c33]">{items.length ? "No matching seedlings" : "No listings available yet"}</h3><p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-[#87948a]">{items.length ? "Try another crop, growing stage or search term." : "When nurseries publish their batches, they will appear here."}</p>{items.length > 0 && <button type="button" onClick={clearFilters} className="mt-4 text-sm font-semibold text-[#276b42] underline">Clear filters</button>}</div>}
+    </section>
+  </div>;
 }
