@@ -59,6 +59,13 @@ The browser publishable/anon key is not sufficient for the backend's signed
 Storage operations. Never put a service-role or secret key in a browser or
 frontend environment.
 
+Firebase CLI configuration is in this directory: `firebase.json`,
+`firestore.rules`, and `firestore.indexes.json`. From `Backend`, start the
+Auth and Firestore emulators with
+`firebase emulators:start --only auth,firestore --project krishinest-ai`.
+Deploy the Firestore rules and indexes with
+`firebase deploy --only firestore:rules,firestore:indexes --project krishinest-ai`.
+
 Run tests with `python -m pytest`.
 
 Rate limiting is process-local in this first development deployment. Production
@@ -144,7 +151,7 @@ control irrigation equipment or modify nursery records.
 
 Firestore creates the `users` and `audit_logs` collections when the first profile
 is written; Firestore does not need empty collections created ahead of time. The
-repository's `firestore.rules` denies direct client reads and writes, so profile
+`Backend/firestore.rules` file denies direct client reads and writes, so profile
 APIs use the backend Admin SDK. Deploying those rules is a separate CLI operation;
 the current Firebase CLI identity needs the project's
 `roles/serviceusage.serviceUsageConsumer` permission before deployment can proceed.
