@@ -36,38 +36,6 @@
   }
 }
 
-.google-translate-widget {
-  position: fixed;
-  top: 0;
-  left: -10000px;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
-
-.goog-te-banner-frame.skiptranslate {
-  display: none !important;
-}
-
-body {
-  top: 0 !important;
-}
-
-.translation-error {
-  position: absolute;
-  top: 100%;
-  right: 24px;
-  z-index: 60;
-  max-width: min(360px, calc(100vw - 32px));
-  margin: 8px 0;
-  border: 1px solid #f3c6c2;
-  border-radius: 8px;
-  background: #fff7f6;
-  padding: 8px 12px;
-  color: #912018;
-  font-size: 12px;
-}
-
 @media (max-width: 900px) {
   .nav-language:not(.mobile-language-select) {
     display: none;

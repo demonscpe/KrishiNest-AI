@@ -312,7 +312,7 @@ export default function SettingsPage() {
                     <input type="tel" maxLength="30" minLength={profile.phone_number ? 5 : undefined} className={input} value={profile.phone_number} onChange={e => setProfile({ ...profile, phone_number: e.target.value })} />
                   </Field>
                   <div className="sm:col-span-2 sm:max-w-sm">
-                    <Field label="Preferred language" icon={Languages} hint="Your selection applies immediately. Save your profile to store it in your account.">
+                    <Field label="Preferred language" icon={Languages} hint="Navigation labels change immediately. Save your profile to store it in your account.">
                       <select className={input} value={profile.preferred_language} onChange={event => { const code = event.target.value; setLanguage(code); setProfile({ ...profile, preferred_language: code }); }}>
                         {languages.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
                       </select>

@@ -92,5 +92,32 @@
     "addField": "Add your first field",
     "noCrops": "No planted crops recorded",
     "loadingRecords": "Loading farm records..."
+  },
+  "mobileNav": {
+    "explore": "Explore Krishi AI",
+    "browse": "Browse agriculture tools and services",
+    "previewRole": "Preview role",
+    "signedIn": "Signed in",
+    "open": "Open navigation menu",
+    "close": "Close navigation menu",
+    "sections": {
+      "overview": "Workspace",
+      "nursery": "Nursery & Traceability",
+      "ai": "AI Intelligence",
+      "agriculture": "Precision Agriculture",
+      "commerce": "Commerce & Planning",
+      "system": "System",
+      "myFarm": "My Farm",
+      "buyPlants": "Buy Plants",
+      "aiHelp": "AI Help",
+      "support": "Support"
+    },
+    "roles": {
+      "farmer": "Farmer",
+      "nursery_owner": "Nursery Owner",
+      "nursery_worker": "Nursery Worker",
+      "agriculture_expert": "Agriculture Expert",
+      "super_admin": "Super Admin"
+    }
   }
 }

@@ -26,6 +26,7 @@ export default function AssistantPage() {
   const generation = useRef(0), bottom = useRef(null);
   const isFarmer = role === "farmer";
   const text = { ...(copy[language] || copy.en), ...(isFarmer ? farmerCopy[language] || farmerCopy.en : {}) };
+  const assistantLanguage = ["en", "hi", "te"].includes(language) ? language : "en";
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [messages, busy]);
   useEffect(() => () => { speechVersion.current += 1; recognition.current?.abort(); window.speechSynthesis?.cancel(); audioRef.current?.pause(); }, []);
   useEffect(() => { recognition.current?.abort(); recognition.current = null; setListening(false); setVoiceError(""); speechVersion.current += 1; setAudioSrc(""); setSpeechLoading(false); audioRef.current?.pause(); window.speechSynthesis?.cancel(); }, [language]);
@@ -47,7 +48,7 @@ export default function AssistantPage() {
     event.preventDefault(); const question = input.trim(); if (!question || busy) return; recognition.current?.abort(); recognition.current = null; setListening(false);
     const version = generation.current, history = messages.slice(-8).map(message => ({ role: message.role, content: message.text.slice(0, 2500) }));
     setMessages(old => [...old, { role: "user", text: question }]); setInput(""); setError(""); setBusy(true);
-    try { const response = await apiClient.askNurseryAssistant({ message: question, language, history }); if (version === generation.current) { const reply = { role: "assistant", text: response.answer.replace(/\*/g, ""), asOf: response.as_of, truncated: response.truncated, language }; setMessages(old => [...old, reply]); if (autoSpeakRef.current) speak(reply); } }
+    try { const response = await apiClient.askNurseryAssistant({ message: question, language: assistantLanguage, history }); if (version === generation.current) { const reply = { role: "assistant", text: response.answer.replace(/\*/g, ""), asOf: response.as_of, truncated: response.truncated, language: assistantLanguage }; setMessages(old => [...old, reply]); if (autoSpeakRef.current) speak(reply); } }
     catch (err) { if (version === generation.current) { setError(err.message || "Could not get an answer. Try again."); setMessages(old => old.slice(0, -1)); setInput(question); } }
     finally { if (version === generation.current) setBusy(false); }
   }
@@ -69,7 +70,7 @@ export default function AssistantPage() {
     if (message.text.length > 3000) { setVoiceError("This reply is too long for cloud voice. Ask a shorter question or read the reply on screen."); return; }
     setSpeechLoading(true);
     try {
-      const audio = await apiClient.nurserySpeech({ text: message.text, language: message.language || language });
+      const audio = await apiClient.nurserySpeech({ text: message.text, language: message.language || assistantLanguage });
       if (version !== speechVersion.current) return;
       setAudioSrc(`data:${audio.content_type};base64,${audio.audio}`);
     } catch (err) { if (version === speechVersion.current) setVoiceError(err.message || "Cloud voice is unavailable. Try again."); }

@@ -74,6 +74,9 @@ def request_order(request: Request, payload: OrderRequest, principal: Annotated[
         if not snapshot.exists or not snapshot.to_dict().get("published"):
             raise AppError(409, "listing_unavailable", "This listing is no longer available.")
         listing = snapshot.to_dict()
+        owner_snapshot = db.collection("users").document(listing["owner_uid"]).get(transaction=transaction)
+        owner_profile = owner_snapshot.to_dict() if owner_snapshot.exists else {}
+        nursery_name = (owner_profile.get("nursery_details") or {}).get("nursery_name", "")
         batch_ref = db.collection("users").document(listing["owner_uid"]).collection("nursery_batches").document(listing["batch_id"])
         batch_snapshot = batch_ref.get(transaction=transaction)
         if not batch_snapshot.exists:
@@ -94,7 +97,7 @@ def request_order(request: Request, payload: OrderRequest, principal: Annotated[
             raise AppError(409, "price_changed", "The listing price changed. Reload the marketplace and review the new price before requesting.")
         total = (Decimal(str(price)) * payload.quantity).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         timestamp = now()
-        record = {"owner_uid": listing["owner_uid"], "farmer_uid": principal.uid, "listing_id": payload.listing_id, "batch_id": listing["batch_id"], "crop": batch.get("crop", ""), "variety": batch.get("variety", ""), "quantity": payload.quantity, "unit": payload.unit, "plants": plants, "unit_price": float(price), "subtotal": float(total), "farmer_name": payload.farmer_name, "phone": payload.phone, "fulfilment": payload.fulfilment, "address": payload.address, "notes": payload.notes, "nursery_contact": listing.get("contact", ""), "status": "requested", "created_at": timestamp, "updated_at": timestamp}
+        record = {"owner_uid": listing["owner_uid"], "farmer_uid": principal.uid, "listing_id": payload.listing_id, "batch_id": listing["batch_id"], "nursery_name": nursery_name, "crop": batch.get("crop", ""), "variety": batch.get("variety", ""), "quantity": payload.quantity, "unit": payload.unit, "plants": plants, "unit_price": float(price), "subtotal": float(total), "farmer_name": payload.farmer_name, "phone": payload.phone, "fulfilment": payload.fulfilment, "address": payload.address, "notes": payload.notes, "nursery_contact": listing.get("contact", ""), "status": "requested", "created_at": timestamp, "updated_at": timestamp}
         transaction.set(order_ref, record)
         return {**record, "id": order_ref.id}
     try:

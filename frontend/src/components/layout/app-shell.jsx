@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Search, Sprout, UserCircle2 } from "lucide-react";
+import { Search, UserCircle2 } from "lucide-react";
 import { useAuth } from "@/features/auth/auth-context";
-import { ROLE_LABELS } from "@/lib/permissions";
+import { ROLE_DEFAULT_HOME, ROLE_LABELS } from "@/lib/permissions";
 import { RoleSidebar } from "@/components/layout/role-sidebar";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
@@ -42,11 +43,16 @@ export function AppShell({ children }) {
           {/* Left: logo (mobile) + search */}
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <Link
-              href="/"
+              href={ROLE_DEFAULT_HOME[role] || "/farmer"}
               className="flex shrink-0 items-center gap-1.5 font-bold text-[#0A5030] lg:hidden"
             >
-              <Sprout className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden text-sm xs:inline sm:inline">KrishiNest</span>
+              <Image
+                src="/logo.svg"
+                alt="KrishiNest-AI"
+                width={100}
+                height={30}
+                className="h-[22px] w-[74px] object-contain object-left sm:h-[27px] sm:w-[90px]"
+              />
             </Link>
 
             <form

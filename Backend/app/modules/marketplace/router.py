@@ -38,8 +38,11 @@ def public_listing(db, snapshot):
         return None
     shed_snapshot = db.collection("users").document(listing["owner_uid"]).collection("nursery_sheds").document(batch["shed_id"]).get()
     shed = shed_snapshot.to_dict() if shed_snapshot.exists else {}
+    owner_snapshot = db.collection("users").document(listing["owner_uid"]).get()
+    owner_profile = owner_snapshot.to_dict() if owner_snapshot.exists else {}
+    nursery_name = (owner_profile.get("nursery_details") or {}).get("nursery_name", "")
     # Share only the information the owner chose to publish and relevant batch fields.
-    return {"id": snapshot.id, "batch_id": listing["batch_id"], "crop": batch.get("crop"), "variety": batch.get("variety"), "sowing_date": batch.get("sowing_date"), "expected_ready_date": batch.get("expected_ready_date"), "growth_stage": batch.get("growth_stage"), "plant_count": batch.get("plant_count"), "plants_per_tray": batch.get("plants_per_tray"), "section": batch.get("section"), "space": shed.get("name", ""), "price_per_plant": listing["price_per_plant"], "price_per_tray": listing.get("price_per_tray"), "minimum_plants": listing["minimum_plants"], "contact": listing["contact"]}
+    return {"id": snapshot.id, "batch_id": listing["batch_id"], "nursery_name": nursery_name, "crop": batch.get("crop"), "variety": batch.get("variety"), "sowing_date": batch.get("sowing_date"), "expected_ready_date": batch.get("expected_ready_date"), "growth_stage": batch.get("growth_stage"), "plant_count": batch.get("plant_count"), "plants_per_tray": batch.get("plants_per_tray"), "section": batch.get("section"), "space": shed.get("name", ""), "price_per_plant": listing["price_per_plant"], "price_per_tray": listing.get("price_per_tray"), "minimum_plants": listing["minimum_plants"], "contact": listing["contact"]}
 
 
 @router.get("/listings")

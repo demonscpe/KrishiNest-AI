@@ -6,7 +6,8 @@ export const metadata = {
     description: "Intelligent Cloud–Mobile Precision Agriculture with AI-Based Nursery Management and Digital Plant QR Passports.",
     manifest: "/manifest.webmanifest",
     icons: {
-        icon: "/icon.svg",
+        icon: "/favicon.svg",
+        shortcut: "/favicon.svg",
     },
 };
 export const viewport = {

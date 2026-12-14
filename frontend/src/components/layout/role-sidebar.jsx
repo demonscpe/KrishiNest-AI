@@ -1,22 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { Sprout, LogOut, LogIn, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { LogOut, LogIn, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useNotifications } from "@/features/notifications/notification-context";
 import { useAuth } from "@/features/auth/auth-context";
 import { useLanguage } from "@/features/i18n/language-context";
-import { getNavForRole, ROLE_LABELS } from "@/lib/permissions";
+import { getNavForRole, ROLE_DEFAULT_HOME, ROLE_LABELS } from "@/lib/permissions";
 import { NavIcon } from "@/components/layout/nav-icon";
-const SECTION_TITLES = {
-    overview: "Workspace",
-    nursery: "Nursery & Traceability",
-    ai: "AI Intelligence",
-    agriculture: "Precision Agriculture",
-    commerce: "Commerce & Planning",
-    system: "System",
-    myFarm: "My Farm", buyPlants: "Buy Plants", aiHelp: "AI Help", support: "Support",
-};
 export function RoleSidebar() {
     const pathname = usePathname();
     const router = useRouter();
@@ -31,6 +23,7 @@ export function RoleSidebar() {
     const compact = role === "farmer" && collapsed;
     const itemLabel = item => role === "farmer" ? t(`farmerNav.${item.key}`) : (item.label || t(item.labelKey));
     const toggleLabel = t(compact ? "farmerNav.expand" : "farmerNav.collapse");
+    const roleLabel = t(`mobileNav.roles.${role}`);
     const items = getNavForRole(role);
     const grouped = items.reduce((acc, item) => {
         if (!acc[item.section])
@@ -40,17 +33,27 @@ export function RoleSidebar() {
     }, {});
     return (<aside className={`hidden lg:sticky lg:top-0 lg:flex lg:h-screen ${compact ? "lg:w-[72px]" : "lg:w-[248px]"} lg:shrink-0 lg:self-start lg:flex-col bg-[#0A5030] text-white border-r border-[#063820]`}>
       <div className={`flex h-16 shrink-0 items-center gap-2.5 border-b border-white/10 ${compact ? "justify-center px-2" : "px-5"}`}>
-        <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#DCEEE3] text-[#063820]">
-          <Sprout className="h-5 w-5" aria-hidden="true"/>
-        </div>
-        {!compact && <div>
-          <Link href="/" className="text-base font-bold tracking-tight text-white">
-            KrishiNest-AI
+        {compact ? (
+          <Link
+            href={ROLE_DEFAULT_HOME[role] || "/farmer"}
+            aria-label="KrishiNest-AI home"
+          >
+            <Image src="/favicon.svg" alt="" width={36} height={36} className="h-9 w-9" />
           </Link>
-          <p className="text-[11px] font-normal text-[#DCEEE3]/80">
-            {ROLE_LABELS[role]}
-          </p>
-        </div>}
+        ) : (
+          <div>
+            <Link href={ROLE_DEFAULT_HOME[role] || "/farmer"} className="block">
+              <Image
+                src="/logo.svg"
+                alt="KrishiNest-AI"
+                width={132}
+                height={40}
+                className="h-10 w-[132px] object-contain object-left"
+              />
+            </Link>
+            <p className="text-[11px] font-normal text-[#DCEEE3]/80">{roleLabel}</p>
+          </div>
+        )}
       </div>
 
       {role === "farmer" && <div className="shrink-0 border-b border-white/10 px-3 py-2">
@@ -59,7 +62,7 @@ export function RoleSidebar() {
       <nav id="sidebar-navigation" className="min-h-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-4" aria-label="Sidebar Navigation">
         {Object.entries(grouped).map(([section, sectionItems]) => (<div key={section} className="space-y-1">
             {!compact && <p className="px-3 text-[11px] font-medium uppercase tracking-wider text-[#DCEEE3]/65">
-              {role === "farmer" ? t(`farmerNav.${section}`) : (SECTION_TITLES[section] ?? section)}
+              {role === "farmer" ? t(`farmerNav.${section}`) : t(`mobileNav.sections.${section}`)}
             </p>}
             {sectionItems.map((item) => {
                 const active = pathname === item.href ||
@@ -84,7 +87,7 @@ export function RoleSidebar() {
                 {user?.display_name || email || "Signed-in user"}
               </p>
               <p className="truncate text-[11px] text-[#DCEEE3]/75">
-                {ROLE_LABELS[role]}
+                {roleLabel}
               </p>
             </div>
             <button type="button" onClick={signOut} className="rounded-[8px] p-1.5 text-[#DCEEE3] hover:bg-[#12633E] hover:text-white" aria-label="Sign out" title="Sign out">

@@ -3,7 +3,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import en from "@/messages/en.json";
 import te from "@/messages/te.json";
 import hi from "@/messages/hi.json";
-import { AUTH_TRANSLATIONS, LANGUAGE_OPTIONS } from "./extra-languages";
+import { AUTH_TRANSLATIONS, LANGUAGE_OPTIONS, NAV_TRANSLATIONS } from "./extra-languages";
 const DICTIONARIES = { en, te, hi };
 const LanguageContext = createContext(undefined);
 const STORAGE_KEY = "krishinest_ai_lang";
@@ -39,6 +39,8 @@ export function LanguageProvider({ children }) {
             const translated = AUTH_TRANSLATIONS[language]?.[parts[1]];
             return translated && !translated.includes("?") ? translated : (AUTH_TRANSLATIONS.en[parts[1]] || path);
         }
+        const navTranslation = NAV_TRANSLATIONS[language]?.[path];
+        if (navTranslation) return navTranslation;
         let current = DICTIONARIES[language] || DICTIONARIES.en;
         for (const part of parts) {
             if (current && typeof current === "object" && part in current) {

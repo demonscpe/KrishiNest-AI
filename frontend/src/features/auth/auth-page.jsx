@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { AlertCircle, CheckCircle2, Sprout, ArrowRight, Eye, EyeOff } from "lucide-react";
+import { AlertCircle, CheckCircle2, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useLanguage } from "@/features/i18n/language-context";
 import { useAuth } from "@/features/auth/auth-context";
 import { apiClient, ApiError, uploadFileViaBackend } from "@/lib/api-client";
@@ -103,7 +104,7 @@ export function AuthPage({ mode }) {
     finally { setResetBusy(false); }
   }
 
-  return <main className={`auth-screen${signingUp ? " auth-register" : ""}`}><section className="auth-story"><div className="auth-story-inner"><Link href="/login" className="auth-brand"><span><Sprout size={19}/></span> KrishiNest-AI</Link><div className="auth-story-copy"><p className="auth-overline">For the people who grow</p><h1>Good things<br/><em>grow together.</em></h1><p>From the first seed to the final harvest, we’re here for every step of your journey.</p><div className="auth-landscape" aria-hidden="true"><div className="auth-sun"/><div className="auth-hill auth-hill-back"/><div className="auth-hill auth-hill-front"/><span>ROOTED IN BETTER GROWING</span></div></div><p className="auth-story-footer">A little care goes a long way. ✳</p></div></section><section className="auth-form-side"><div className="auth-top"><span>WELCOME TO KRISHINEST-AI</span><LanguageSwitcher compact/></div><div className="auth-card"><div className="auth-card-inner"><p className="auth-overline">{resetMode ? "Account recovery" : signingUp ? "A fresh start for your farm" : "Your growing space awaits"}</p><h2>{resetMode ? t("auth.reset") : signingUp ? "Let’s grow together." : t("auth.welcome")}</h2><p className="auth-intro">{resetMode ? "We’ll send a reset link to your email address." : signingUp ? "Create your account to get started." : t("auth.intro")}</p>
+  return <main className={`auth-screen${signingUp ? " auth-register" : ""}`}><section className="auth-story"><div className="auth-story-inner"><Link href="/login" className="auth-brand"><Image src="/logo.svg" alt="KrishiNest-AI" width={160} height={48}/></Link><div className="auth-story-copy"><p className="auth-overline">For the people who grow</p><h1>Good things<br/><em>grow together.</em></h1><p>From the first seed to the final harvest, we’re here for every step of your journey.</p><div className="auth-landscape" aria-hidden="true"><div className="auth-sun"/><div className="auth-hill auth-hill-back"/><div className="auth-hill auth-hill-front"/><span>ROOTED IN BETTER GROWING</span></div></div><p className="auth-story-footer">A little care goes a long way. ✳</p></div></section><section className="auth-form-side"><div className="auth-top"><span>WELCOME TO KRISHINEST-AI</span><LanguageSwitcher compact/></div><div className="auth-card"><div className="auth-card-inner"><p className="auth-overline">{resetMode ? "Account recovery" : signingUp ? "A fresh start for your farm" : "Your growing space awaits"}</p><h2>{resetMode ? t("auth.reset") : signingUp ? "Let’s grow together." : t("auth.welcome")}</h2><p className="auth-intro">{resetMode ? "We’ll send a reset link to your email address." : signingUp ? "Create your account to get started." : t("auth.intro")}</p>
     {error && <div className="auth-message error" role="alert"><AlertCircle size={17}/><span>{error}</span></div>}
     {success && <div className="auth-message success" role="status"><CheckCircle2 size={17}/><span>{success}</span></div>}
     {resetMode ? <form className="auth-form" onSubmit={resetPassword}><label htmlFor="reset-email">{t("auth.email")}</label><input id="reset-email" type="email" autoComplete="email" required value={resetEmail} onChange={e => setResetEmail(e.target.value)} placeholder="you@example.com"/><button className="auth-submit" disabled={resetBusy}>{resetBusy ? "Sending…" : t("auth.sendReset")}</button><button className="auth-back" type="button" onClick={() => { setResetMode(false); setError(""); setSuccess(""); }}>{t("auth.back")}</button></form> : <form className="auth-form" onSubmit={handleSubmit(submit)} noValidate>
