@@ -1,14 +1,12 @@
 export const LANGUAGE_OPTIONS = [
-  ["en", "English"],
-  ["hi", "हिन्दी"],
-  ["te", "తెలుగు"],
-  ["ta", "தமிழ்"],
-  ["kn", "ಕನ್ನಡ"],
-  ["ml", "മലയാളം"],
-  ["mr", "मराठी"],
-  ["bn", "বাংলা"],
-  ["gu", "ગુજરાતી"],
-  ["pa", "ਪੰਜਾਬੀ"],
+  ["en", "English"], ["hi", "Hindi"], ["pa", "Punjabi"],
+  ["sa", "Sanskrit"], ["mr", "Marathi"], ["ur", "Urdu"],
+  ["bn", "Bengali"], ["es", "Spanish"], ["ja", "Japanese"],
+  ["ko", "Korean"], ["zh-CN", "Chinese (Simplified)"], ["te", "Telugu"],
+  ["ta", "Tamil"], ["gu", "Gujarati"], ["kn", "Kannada"],
+  ["ml", "Malayalam"], ["or", "Odia"], ["as", "Assamese"],
+  ["ne", "Nepali"], ["fr", "French"], ["de", "German"],
+  ["it", "Italian"], ["ru", "Russian"],
 ];
 
 export const NAV_TRANSLATIONS = {

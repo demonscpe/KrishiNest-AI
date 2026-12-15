@@ -159,6 +159,20 @@ class FileService:
         ))
         return result["signedURL"]
 
+    def create_shared_download_url(self, file_id: str, owner_uid: str) -> str:
+        file_data = FileRepository().get_file(file_id)
+        if (
+            file_data is None
+            or file_data.get("owner_uid") != owner_uid
+            or file_data.get("status") != "available"
+            or file_data.get("bucket") not in {"nursery-images", "seedling-images"}
+        ):
+            raise AppError(404, "file_not_found", "The photo was not found.")
+        result = _storage_call(lambda: get_supabase_client().storage.from_(file_data["bucket"]).create_signed_url(
+            file_data["object_path"], 300,
+        ))
+        return result["signedURL"]
+
     def delete_file(self, file_id: str, owner_uid: str) -> None:
         ensure_database_writes_enabled()
         repository = FileRepository()

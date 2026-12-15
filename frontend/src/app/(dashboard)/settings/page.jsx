@@ -186,7 +186,7 @@ export default function SettingsPage() {
     e.preventDefault();
     await run("profile", async () => {
       await apiClient.updateMyProfile({ display_name: profile.display_name.trim(), phone_number: profile.phone_number.trim() || null, preferred_language: profile.preferred_language });
-      setLanguage(profile.preferred_language); await refreshProfile(); setNotice("Profile saved.");
+      await refreshProfile(); setNotice("Profile saved."); setLanguage(profile.preferred_language);
     });
   }
   async function savePreferences(e) {
@@ -313,7 +313,7 @@ export default function SettingsPage() {
                   </Field>
                   <div className="sm:col-span-2 sm:max-w-sm">
                     <Field label="Preferred language" icon={Languages} hint="Navigation labels change immediately. Save your profile to store it in your account.">
-                      <select className={input} value={profile.preferred_language} onChange={event => { const code = event.target.value; setLanguage(code); setProfile({ ...profile, preferred_language: code }); }}>
+                      <select className={input} value={profile.preferred_language} onChange={event => { const code = event.target.value; setProfile({ ...profile, preferred_language: code }); }}>
                         {languages.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
                       </select>
                     </Field>

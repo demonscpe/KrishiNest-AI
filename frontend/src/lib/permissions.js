@@ -194,6 +194,14 @@ export const NAV_ITEMS = [
         section: "commerce",
     },
     {
+        key: "plant-requests",
+        href: "/plant-requests",
+        labelKey: "nav.plantRequests",
+        icon: "ClipboardList",
+        roles: ["nursery"],
+        section: "commerce",
+    },
+    {
         key: "forecasting",
         href: "/forecasting",
         labelKey: "nav.forecasting",
@@ -244,6 +252,7 @@ export const FARMER_NAV = [
     { key: "find-nurseries", href: "/nurseries", label: "Find Nurseries", icon: "Warehouse", section: "buyPlants", enabled: true },
     { key: "marketplace", href: "/marketplace", label: "Marketplace", icon: "Store", section: "buyPlants", enabled: true },
     { key: "orders", href: "/orders", label: "My Orders", icon: "Package", section: "buyPlants", enabled: true },
+    { key: "plant-requests", href: "/plant-requests", label: "Plant Requests", icon: "ClipboardList", section: "buyPlants", enabled: true },
     { key: "qr-check", href: "/qr-check", label: "Scan QR", icon: "QrCode", section: "buyPlants", enabled: true },
     { key: "assistant", href: "/assistant", label: "AI Assistant", icon: "Bot", section: "aiHelp", enabled: true },
     { key: "schemes", href: "/farmer/schemes", label: "Government Schemes", icon: "Landmark", section: "support", enabled: true },
