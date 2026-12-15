@@ -10,7 +10,7 @@ from app.modules.nursery.repository import NurseryRepository
 from app.modules.nursery.schemas import BatchInput, IrrigationPlanInput, IssueInput, NurseryLayoutInput, OrderInput, SeedLotInput, SeedLotUpdate, ShedInput
 
 router = APIRouter(prefix="/nursery", tags=["nursery management"])
-owner = require_roles("nursery_owner")
+owner = require_roles("nursery")
 
 
 def get_nursery_repository():

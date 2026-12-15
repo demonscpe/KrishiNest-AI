@@ -16,11 +16,11 @@ def test_quality_uses_owner_batch_and_validates_tray(monkeypatch):
     image = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff" + b"sample").decode()
     payload = {"batch_id": "batch1", "tray_number": 2, "height_cm": 12.5, "leaf_count": 4, "image": image}
     assert client.post("/api/v1/quality/assess", json=payload).status_code == 401
-    app.dependency_overrides[get_current_user] = lambda: Principal(uid="other", role="nursery_owner")
+    app.dependency_overrides[get_current_user] = lambda: Principal(uid="other", role="nursery")
     assert client.post("/api/v1/quality/assess", json=payload).status_code == 404
     app.dependency_overrides[get_current_user] = lambda: Principal(uid="owner-a", role="farmer")
     assert client.post("/api/v1/quality/assess", json=payload).status_code == 403
-    app.dependency_overrides[get_current_user] = lambda: Principal(uid="owner-a", role="nursery_owner")
+    app.dependency_overrides[get_current_user] = lambda: Principal(uid="owner-a", role="nursery")
     assert client.post("/api/v1/quality/assess", json={**payload, "tray_number": 3}).status_code == 422
     assert client.post("/api/v1/quality/assess", json={**payload, "image": "data:image/png;base64,not-valid"}).status_code == 422
     async def fake_vision(supplied_image, instruction):

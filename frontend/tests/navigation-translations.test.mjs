@@ -32,7 +32,7 @@ const mobileNavKeys = [
   "explore", "browse", "previewRole", "signedIn", "open", "close",
   "sections.overview", "sections.nursery", "sections.ai", "sections.agriculture",
   "sections.commerce", "sections.system", "sections.myFarm", "sections.buyPlants",
-  "sections.aiHelp", "sections.support", "roles.farmer", "roles.nursery_owner",
+  "sections.aiHelp", "sections.support", "roles.farmer", "roles.nursery",
   "roles.nursery_worker", "roles.agriculture_expert", "roles.super_admin",
 ].map(key => `mobileNav.${key}`);
 

@@ -44,7 +44,7 @@ def test_invalid_boundaries_are_rejected(client, points):
 
 def test_non_farmer_cannot_read_or_create_fields():
     app = create_app()
-    app.dependency_overrides[get_current_user] = lambda: Principal(uid="other", role="nursery_owner")
+    app.dependency_overrides[get_current_user] = lambda: Principal(uid="other", role="nursery")
     app.dependency_overrides[get_farmer_repository] = Fields
     client = TestClient(app)
     assert client.get("/api/v1/farmer/fields").status_code == 403

@@ -150,10 +150,10 @@ def test_nursery_registration_creates_role_and_returns_refreshed_token(monkeypat
     monkeypatch.setattr(service, "_create_profile", lambda data, name, role, nursery: calls.update(profile=(name, role, nursery.nursery_name)))
     monkeypatch.setattr(service_module, "get_firebase_app", lambda: "app")
     monkeypatch.setattr(service_module.auth, "set_custom_user_claims", lambda uid, claims, app: calls.update(claims=(uid, claims, app)))
-    request = RegisterRequest(email="owner@example.test", password="password123", display_name="Owner", role="nursery_owner", nursery_details=details)
+    request = RegisterRequest(email="owner@example.test", password="password123", display_name="Owner", role="nursery", nursery_details=details)
     result = asyncio.run(service.register(request))
-    assert calls["profile"] == ("Owner", "nursery_owner", "Green Nursery")
-    assert calls["claims"] == ("owner-1", {"role": "nursery_owner"}, "app")
+    assert calls["profile"] == ("Owner", "nursery", "Green Nursery")
+    assert calls["claims"] == ("owner-1", {"role": "nursery"}, "app")
     assert calls["refresh"] == "old-refresh"
     assert result["id_token"] == "new-id"
 
@@ -162,7 +162,7 @@ def test_registration_rejects_unapproved_roles_and_missing_nursery_details() -> 
     client = TestClient(create_app())
     base = {"email": "new@example.test", "password": "password123"}
     assert client.post("/api/v1/auth/register", json={**base, "role": "super_admin"}).status_code == 422
-    assert client.post("/api/v1/auth/register", json={**base, "role": "nursery_owner"}).status_code == 422
+    assert client.post("/api/v1/auth/register", json={**base, "role": "nursery"}).status_code == 422
 
 
 def test_login_profile_setup_uses_verified_account_role(monkeypatch) -> None:
@@ -177,11 +177,11 @@ def test_login_profile_setup_uses_verified_account_role(monkeypatch) -> None:
     monkeypatch.setattr(service, "_create_profile", lambda data, name, role: captured.append(role))
     monkeypatch.setattr(service_module, "UserRepository", lambda: type("Repo", (), {"get_profile": lambda self, uid: None})())
     monkeypatch.setattr(service_module, "get_firebase_app", lambda: "app")
-    for role in ("farmer", "nursery_owner"):
+    for role in ("farmer", "nursery"):
         monkeypatch.setattr(service_module.auth, "verify_id_token", lambda token, app, check_revoked: {"uid": "u1", "role": role})
         result = asyncio.run(service.login(LoginRequest(email="user@example.test", password="password123")))
         assert result["uid"] == "u1"
-    assert captured == ["farmer", "nursery_owner"]
+    assert captured == ["farmer", "nursery"]
 
 
 def test_login_existing_profile_does_not_repeat_token_verification(monkeypatch) -> None:
@@ -192,6 +192,6 @@ def test_login_existing_profile_does_not_repeat_token_verification(monkeypatch) 
         return {"localId": "u1", "email": "user@example.test", "idToken": "id", "refreshToken": "refresh", "expiresIn": "3600"}
 
     monkeypatch.setattr(service, "_post", signin)
-    monkeypatch.setattr(service_module, "UserRepository", lambda: type("Repo", (), {"get_profile": lambda self, uid: {"status": "active", "role": "nursery_owner"}})())
+    monkeypatch.setattr(service_module, "UserRepository", lambda: type("Repo", (), {"get_profile": lambda self, uid: {"status": "active", "role": "nursery"}})())
     monkeypatch.setattr(service_module.auth, "verify_id_token", lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("unexpected verification")))
     assert asyncio.run(service.login(LoginRequest(email="user@example.test", password="password123")))["uid"] == "u1"

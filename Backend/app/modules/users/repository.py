@@ -7,6 +7,7 @@ from google.api_core.exceptions import AlreadyExists, GoogleAPICallError, NotFou
 
 from app.core.errors import AppError
 from app.core.firebase import ensure_database_writes_enabled, get_firestore_client
+from app.core.roles import normalize_role
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +26,10 @@ class UserRepository:
                 "database_unavailable",
                 "The user profile database is unavailable.",
             ) from exc
-        return snapshot.to_dict() if snapshot.exists else None
+        profile = snapshot.to_dict() if snapshot.exists else None
+        if profile and "role" in profile:
+            profile["role"] = normalize_role(profile["role"])
+        return profile
 
     def get_account_status(self, uid: str) -> str | None:
         profile = self.get_profile(uid)

@@ -66,7 +66,7 @@ def test_farmer_plot_crop_endpoints_are_uid_scoped():
 
 
 @pytest.mark.parametrize("role,status", [
-    ("nursery_owner", 403), ("nursery_worker", 403),
+    ("nursery", 403), ("nursery_worker", 403),
     ("agriculture_expert", 403), ("super_admin", 403),
 ])
 def test_non_farmer_roles_blocked_from_plants(role, status):
@@ -182,6 +182,6 @@ def test_growth_observation_resets_stage_reminder(monkeypatch):
     ("GET","/api/v1/farmer/crops/c1/history",None),
 ])
 def test_all_plants_endpoints_block_non_farmer(method,path,payload):
-    client, _ = make_client("nursery_owner")
+    client, _ = make_client("nursery")
     assert client.request(method, path, json=payload).status_code == 403
 

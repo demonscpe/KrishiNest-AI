@@ -59,7 +59,7 @@ export function AssistantWidget() {
   const [error, setError] = useState("");
   const listRef = useRef(null);
   const generation = useRef(0);
-  const supportedRole = role === "farmer" || role === "nursery_owner";
+  const supportedRole = role === "farmer" || role === "nursery";
   const text = COPY[language] || COPY.en;
 
   useEffect(() => {

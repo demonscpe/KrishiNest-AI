@@ -58,7 +58,7 @@ class FakeDB(Ref):
         super().__init__(self)
 
 
-def setup_client(monkeypatch, uid="owner1", role="nursery_owner"):
+def setup_client(monkeypatch, uid="owner1", role="nursery"):
     db = FakeDB()
     monkeypatch.setattr(marketplace, "get_firestore_client", lambda: db)
     monkeypatch.setattr(marketplace, "ensure_database_writes_enabled", lambda: None)
@@ -100,7 +100,7 @@ def test_public_nursery_directory_uses_only_real_published_nurseries(monkeypatch
         "price_per_plant": 4, "minimum_plants": 1, "contact": "public contact",
     }
     db.records[("users", "owner1")] = {
-        "role": "nursery_owner", "status": "active",
+        "role": "nursery", "status": "active",
         "nursery_details": {
             "nursery_name": "Actual Nursery", "owner_name": "Private Owner",
             "registration_number": "PRIVATE-123", "phone_number": "9999999999",

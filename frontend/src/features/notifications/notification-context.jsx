@@ -16,12 +16,12 @@ export function NotificationProvider({ children }) {
   const [state, setState] = useState({ data: {}, errors: [], loading: false, updated: null });
   const [seen, setSeen] = useState([]);
   const [identity, setIdentity] = useState(null);
-  const supported = isAuthenticated && uid && ["farmer", "nursery_owner"].includes(role);
+  const supported = isAuthenticated && uid && ["farmer", "nursery"].includes(role);
   const refresh = useCallback(async () => {
     if (!supported) return;
     const requestIdentity = currentIdentity.current;
     const calls = [["orders", apiClient.listMarketplaceOrders()]];
-    if (role === "nursery_owner") calls.push(["spaces", apiClient.listNurserySheds()], ["batches", apiClient.listNurseryBatches()], ["seeds", apiClient.listSeedLots()], ["issues", apiClient.listNurseryIssues()]);
+    if (role === "nursery") calls.push(["spaces", apiClient.listNurserySheds()], ["batches", apiClient.listNurseryBatches()], ["seeds", apiClient.listSeedLots()], ["issues", apiClient.listNurseryIssues()]);
     const results = await Promise.allSettled(calls.map(([, promise]) => promise));
     if (requestIdentity !== currentIdentity.current) return;
     setState(previous => {

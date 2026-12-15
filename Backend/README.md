@@ -94,11 +94,18 @@ Passwords and Firebase credentials are never stored in Firestore. Registration
 creates a Firestore user profile and audit entry. Read a profile with
 `GET /api/v1/users/me` and update allowed fields with `PATCH /api/v1/users/me`.
 The verified token supplies the user ID and email. Registration supports the
-`farmer` and `nursery_owner` roles; nursery registration requires business
+`farmer` and `nursery` roles; nursery registration requires business
 details. The server sets the corresponding Firebase custom claim and refreshes
 the ID token. Other roles cannot be selected through registration, and profile
 requests cannot change a role. The submitted license number is not automatically
 verified. Serve these authentication routes over HTTPS outside local development.
+
+Existing `nursery_owner` claims and profiles remain usable. To migrate stored
+profiles and Firebase custom claims to `nursery`, run
+`python -m scripts.migrate_nursery_role --project-id YOUR_PROJECT` from `Backend`
+for a read-only preview, then add `--apply` to update them. The configured
+project must match and database writes must be enabled. Existing tokens remain
+usable until refreshed. The old role definition is left in place.
 
 Nursery photos are optional. Upload them after registration to the private
 `nursery-images` bucket, complete the upload, then attach the returned file IDs
@@ -110,7 +117,7 @@ continue; the account and business details may already have been saved.
 
 The nursery dashboard, management page and schematic layout use the same
 Firestore records under the authenticated owner's `users/{uid}` document.
-Only `nursery_owner` accounts can use these APIs; staff membership and shared
+Only `nursery` accounts can use these APIs; staff membership and shared
 access are not implemented. Creating or moving a batch updates shed occupancy
 in a Firestore transaction. An order is not a reservation: stock is checked
 again and deducted once in the fulfillment transaction. Batch changes and

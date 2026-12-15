@@ -13,7 +13,7 @@ from app.modules.nursery.router import get_nursery_repository
 from app.modules.plant_scan.router import run_vision, validate_image
 
 router = APIRouter(prefix="/quality", tags=["seedling quality"])
-owner = require_roles("nursery_owner")
+owner = require_roles("nursery")
 
 
 class QualityInput(BaseModel):

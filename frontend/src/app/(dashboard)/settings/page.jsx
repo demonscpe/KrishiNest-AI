@@ -222,7 +222,7 @@ export default function SettingsPage() {
   function jump(id) { setActive(id); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); }
   function signOut() { logout(); router.replace("/login"); }
 
-  const visibleChoices = choices.filter(([key]) => role === "nursery_owner" || key === "orders");
+  const visibleChoices = choices.filter(([key]) => role === "nursery" || key === "orders");
 
   return (
     <div className="space-y-6 pb-10">
@@ -293,7 +293,7 @@ export default function SettingsPage() {
                     </button>
                   </li>
                 ))}
-                {role === "nursery_owner" && (
+                {role === "nursery" && (
                   <li className="flex-1 lg:flex-none lg:border-t lg:border-[#edf2ee] lg:pt-1.5">
                     <Link href="/nursery-profile" className="flex w-full items-center gap-2.5 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#145c36] transition hover:bg-[#f3f8f4]"><Sprout size={16} />Nursery profile</Link>
                   </li>

@@ -9,6 +9,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.security import Principal
 from app.core.firebase import get_firebase_app
+from app.core.roles import normalize_role
 from app.modules.auth.schemas import LoginRequest, PasswordResetRequest, RefreshRequest, RegisterRequest
 from app.modules.users.schemas import UserProfileInput
 from app.modules.users.service import UserService
@@ -32,9 +33,9 @@ class FirebaseAuthService:
             auth_payload,
         )
         self._create_profile(data, payload.display_name, payload.role, payload.nursery_details)
-        if payload.role == "nursery_owner":
+        if payload.role == "nursery":
             try:
-                auth.set_custom_user_claims(data["localId"], {"role": "nursery_owner"}, app=get_firebase_app())
+                auth.set_custom_user_claims(data["localId"], {"role": "nursery"}, app=get_firebase_app())
                 refreshed = await self.refresh(RefreshRequest(refresh_token=data["refreshToken"]))
             except (FirebaseError, AppError) as exc:
                 logger.warning("Nursery account role setup failed")
@@ -65,7 +66,7 @@ class FirebaseAuthService:
             raise AppError(503, "authentication_unavailable", "Firebase authentication is unavailable.") from exc
         if claims.get("uid") != data["localId"]:
             raise AppError(401, "invalid_token", "The Firebase ID token does not match this account.")
-        self._create_profile(data, None, claims.get("role", "farmer"))
+        self._create_profile(data, None, normalize_role(claims.get("role", "farmer")))
         return self._tokens(data)
 
     async def send_password_reset(self, payload: PasswordResetRequest) -> None:
@@ -201,7 +202,7 @@ class FirebaseAuthService:
             raise AppError(
                 503,
                 "profile_setup_pending",
-                "The account was created, but its profile could not be saved. Contact support before registering again." if role == "nursery_owner" else "The account exists, but its profile could not be saved. Please sign in and try again.",
+                "The account was created, but its profile could not be saved. Contact support before registering again." if role == "nursery" else "The account exists, but its profile could not be saved. Please sign in and try again.",
             ) from exc
 
     @staticmethod

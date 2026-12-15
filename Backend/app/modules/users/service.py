@@ -24,7 +24,7 @@ class UserService:
         principal: Principal,
         payload: UserProfileInput,
     ) -> tuple[dict[str, Any], bool]:
-        if payload.nursery_details is not None and principal.role != "nursery_owner":
+        if payload.nursery_details is not None and principal.role != "nursery":
             raise AppError(403, "permission_denied", "Only nursery owners can create nursery details.")
         if payload.photo_file_id:
             self._validate_profile_photo(principal.uid, payload.photo_file_id)
@@ -49,7 +49,7 @@ class UserService:
         principal: Principal,
         payload: UserProfilePatch,
     ) -> dict[str, Any]:
-        if "nursery_details" in payload.model_fields_set and principal.role != "nursery_owner":
+        if "nursery_details" in payload.model_fields_set and principal.role != "nursery":
             raise AppError(403, "permission_denied", "Only nursery owners can update nursery details.")
         if payload.photo_file_id:
             self._validate_profile_photo(principal.uid, payload.photo_file_id)

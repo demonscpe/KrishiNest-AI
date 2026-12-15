@@ -114,7 +114,7 @@
     },
     "roles": {
       "farmer": "రైతు",
-      "nursery_owner": "నర్సరీ యజమాని",
+      "nursery": "నర్సరీ యజమాని",
       "nursery_worker": "నర్సరీ కార్మికుడు",
       "agriculture_expert": "వ్యవసాయ నిపుణుడు",
       "super_admin": "సూపర్ అడ్మిన్"

@@ -11,7 +11,7 @@ from app.core.rate_limit import api_rate_limit, limiter
 from app.core.security import Principal, require_roles
 
 router = APIRouter(prefix="/marketplace", tags=["marketplace"])
-owner = require_roles("nursery_owner")
+owner = require_roles("nursery")
 
 
 class ListingInput(BaseModel):
@@ -79,7 +79,7 @@ def nursery_directory(request: Request):
                 profile_snapshot = db.collection("users").document(owner_uid).get()
                 profiles[owner_uid] = profile_snapshot.to_dict() if profile_snapshot.exists else None
             profile = profiles[owner_uid]
-            details = profile.get("nursery_details") if profile and profile.get("role") == "nursery_owner" and profile.get("status") == "active" else None
+            details = profile.get("nursery_details") if profile and profile.get("role") == "nursery" and profile.get("status") == "active" else None
             if not isinstance(details, dict) or not details.get("nursery_name"):
                 continue
             key = sha256(owner_uid.encode()).hexdigest()

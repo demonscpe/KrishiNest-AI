@@ -114,7 +114,7 @@
     },
     "roles": {
       "farmer": "Farmer",
-      "nursery_owner": "Nursery Owner",
+      "nursery": "Nursery Owner",
       "nursery_worker": "Nursery Worker",
       "agriculture_expert": "Agriculture Expert",
       "super_admin": "Super Admin"

@@ -1,13 +1,13 @@
 export const ROLE_LABELS = {
     farmer: "Farmer",
-    nursery_owner: "Nursery Owner",
+    nursery: "Nursery Owner",
     nursery_worker: "Nursery Worker",
     agriculture_expert: "Agriculture Expert",
     super_admin: "Super Admin",
 };
 export const ROLE_DEFAULT_HOME = {
     farmer: "/farmer",
-    nursery_owner: "/nursery",
+    nursery: "/nursery",
     nursery_worker: "/worker",
     agriculture_expert: "/expert",
     super_admin: "/admin",
@@ -26,7 +26,7 @@ export const NAV_ITEMS = [
         href: "/nursery",
         labelKey: "nav.nurseryDashboard",
         icon: "LayoutDashboard",
-        roles: ["nursery_owner"],
+        roles: ["nursery"],
         section: "overview",
     },
     {
@@ -59,7 +59,7 @@ export const NAV_ITEMS = [
         href: "/nursery-management",
         labelKey: "nav.nurseries",
         icon: "Warehouse",
-        roles: ["nursery_owner", "super_admin"],
+        roles: ["nursery", "super_admin"],
         section: "nursery",
     },
     {
@@ -67,7 +67,7 @@ export const NAV_ITEMS = [
         href: "/seeds",
         labelKey: "nav.seeds",
         icon: "Bean",
-        roles: ["nursery_owner", "nursery_worker"],
+        roles: ["nursery", "nursery_worker"],
         section: "nursery",
     },
     {
@@ -75,7 +75,7 @@ export const NAV_ITEMS = [
         href: "/seedlings",
         labelKey: "nav.seedlings",
         icon: "Sprout",
-        roles: ["nursery_owner", "nursery_worker"],
+        roles: ["nursery", "nursery_worker"],
         section: "nursery",
     },
     {
@@ -83,7 +83,7 @@ export const NAV_ITEMS = [
         href: "/digital-twin",
         labelKey: "nav.digitalTwin",
         icon: "Box",
-        roles: ["nursery_owner"],
+        roles: ["nursery"],
         section: "nursery",
     },
     {
@@ -91,7 +91,7 @@ export const NAV_ITEMS = [
         href: "/qr-check",
         labelKey: "nav.qrCheck",
         icon: "QrCode",
-        roles: ["farmer", "nursery_owner"],
+        roles: ["farmer", "nursery"],
         section: "nursery",
     },
     // AI & Intelligence
@@ -100,7 +100,7 @@ export const NAV_ITEMS = [
         href: "/ai/plant-scan",
         labelKey: "nav.plantScan",
         icon: "ScanLine",
-        roles: ["farmer", "nursery_owner", "agriculture_expert"],
+        roles: ["farmer", "nursery", "agriculture_expert"],
         section: "ai",
     },
     {
@@ -108,7 +108,7 @@ export const NAV_ITEMS = [
         href: "/ai/quality",
         labelKey: "nav.quality",
         icon: "Award",
-        roles: ["nursery_owner", "agriculture_expert"],
+        roles: ["nursery", "agriculture_expert"],
         section: "ai",
     },
     {
@@ -116,7 +116,7 @@ export const NAV_ITEMS = [
         href: "/ai/growth",
         labelKey: "nav.growth",
         icon: "TrendingUp",
-        roles: ["nursery_owner"],
+        roles: ["nursery"],
         section: "ai",
     },
     {
@@ -124,7 +124,7 @@ export const NAV_ITEMS = [
         href: "/assistant",
         labelKey: "nav.assistant",
         icon: "Bot",
-        roles: ["farmer", "nursery_owner", "nursery_worker", "agriculture_expert", "super_admin"],
+        roles: ["farmer", "nursery", "nursery_worker", "agriculture_expert", "super_admin"],
         section: "ai",
     },
     // Precision Agriculture
@@ -141,7 +141,7 @@ export const NAV_ITEMS = [
         href: "/soil",
         labelKey: "nav.soil",
         icon: "Layers",
-        roles: ["farmer", "nursery_owner"],
+        roles: ["farmer", "nursery"],
         section: "agriculture",
     },
     {
@@ -157,7 +157,7 @@ export const NAV_ITEMS = [
         href: "/fertilizers",
         labelKey: "nav.fertilizers",
         icon: "FlaskConical",
-        roles: ["farmer", "nursery_owner"],
+        roles: ["farmer", "nursery"],
         section: "agriculture",
     },
     {
@@ -165,7 +165,7 @@ export const NAV_ITEMS = [
         href: "/irrigation",
         labelKey: "nav.irrigation",
         icon: "Droplets",
-        roles: ["farmer", "nursery_owner", "nursery_worker"],
+        roles: ["farmer", "nursery", "nursery_worker"],
         section: "agriculture",
     },
     {
@@ -173,7 +173,7 @@ export const NAV_ITEMS = [
         href: "/weather",
         labelKey: "nav.weather",
         icon: "CloudSun",
-        roles: ["farmer", "nursery_owner"],
+        roles: ["farmer", "nursery"],
         section: "agriculture",
     },
     // Commerce
@@ -182,7 +182,7 @@ export const NAV_ITEMS = [
         href: "/marketplace",
         labelKey: "nav.marketplace",
         icon: "Store",
-        roles: ["farmer", "nursery_owner", "super_admin"],
+        roles: ["farmer", "nursery", "super_admin"],
         section: "commerce",
     },
     {
@@ -190,7 +190,7 @@ export const NAV_ITEMS = [
         href: "/orders",
         labelKey: "nav.orders",
         icon: "Package",
-        roles: ["farmer", "nursery_owner"],
+        roles: ["farmer", "nursery"],
         section: "commerce",
     },
     {
@@ -198,7 +198,7 @@ export const NAV_ITEMS = [
         href: "/forecasting",
         labelKey: "nav.forecasting",
         icon: "BarChart3",
-        roles: ["nursery_owner"],
+        roles: ["nursery"],
         section: "commerce",
     },
     {
@@ -206,7 +206,7 @@ export const NAV_ITEMS = [
         href: "/schemes",
         labelKey: "nav.schemes",
         icon: "Landmark",
-        roles: ["farmer", "nursery_owner"],
+        roles: ["farmer", "nursery"],
         section: "commerce",
     },
     // System
@@ -215,7 +215,7 @@ export const NAV_ITEMS = [
         href: "/reports",
         labelKey: "nav.reports",
         icon: "FileText",
-        roles: ["nursery_owner", "farmer", "super_admin"],
+        roles: ["nursery", "farmer", "super_admin"],
         section: "system",
     },
     {
@@ -223,7 +223,7 @@ export const NAV_ITEMS = [
         href: "/notifications",
         labelKey: "nav.notifications",
         icon: "Bell",
-        roles: ["farmer", "nursery_owner", "nursery_worker", "agriculture_expert", "super_admin"],
+        roles: ["farmer", "nursery", "nursery_worker", "agriculture_expert", "super_admin"],
         section: "system",
     },
     {
@@ -231,7 +231,7 @@ export const NAV_ITEMS = [
         href: "/settings",
         labelKey: "nav.settings",
         icon: "Settings",
-        roles: ["farmer", "nursery_owner", "nursery_worker", "agriculture_expert", "super_admin"],
+        roles: ["farmer", "nursery", "nursery_worker", "agriculture_expert", "super_admin"],
         section: "system",
     },
 ];
@@ -258,7 +258,7 @@ export const FARMER_NAV = [
 ];
 export function getNavForRole(role) {
     if (role === "farmer") return FARMER_NAV.filter(item => item.enabled);
-    return NAV_ITEMS.filter((item) => item.roles.includes(role) && !(role === "nursery_owner" && ["soil", "fertilizers"].includes(item.key)));
+    return NAV_ITEMS.filter((item) => item.roles.includes(role) && !(role === "nursery" && ["soil", "fertilizers"].includes(item.key)));
 }
 export function canAccessRoute(role, allowedRoles) {
     if (role === "super_admin")

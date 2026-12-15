@@ -26,7 +26,7 @@ export default function MarketplacePage() {
   const [quantities, setQuantities] = useState({}), [units, setUnits] = useState({});
   async function refresh() { const records = await apiClient.listMarketplace(); setItems(records); setCatalogError(false); }
   useEffect(() => { let live = true; apiClient.listMarketplace().then(data => { if (live) setItems(data); }).catch(e => { if (live) { setError(e.message); setCatalogError(true); } }).finally(() => { if (live) setLoading(false); }); return () => { live = false; }; }, []);
-  useEffect(() => { if (authLoading || !isAuthenticated || role !== "nursery_owner") return; let live = true; Promise.all([apiClient.listNurseryBatches(), apiClient.listMyListings()]).then(([records, listings]) => { if (live) { setBatches(records); setMine(listings); } }).catch(e => { if (live) setError(e.message); }); return () => { live = false; }; }, [authLoading, isAuthenticated, role]);
+  useEffect(() => { if (authLoading || !isAuthenticated || role !== "nursery") return; let live = true; Promise.all([apiClient.listNurseryBatches(), apiClient.listMyListings()]).then(([records, listings]) => { if (live) { setBatches(records); setMine(listings); } }).catch(e => { if (live) setError(e.message); }); return () => { live = false; }; }, [authLoading, isAuthenticated, role]);
   const crops = [...new Set(items.map(item => item.crop).filter(Boolean))].sort();
   const filtered = useMemo(() => items.filter(item => (crop === "all" || item.crop === crop) && (stage === "all" || (stage === "ready" ? item.growth_stage === "ready" : item.growth_stage !== "ready")) && `${item.crop} ${item.variety} ${item.space} ${item.section}`.toLowerCase().includes(search.toLowerCase().trim())), [items, crop, stage, search]);
   function edit(listing) { setEditingBatch(listing?.batch_id || null); setForm(listing ? { batch_id: listing.batch_id, price_per_plant: String(listing.price_per_plant), price_per_tray: listing.price_per_tray == null ? "" : String(listing.price_per_tray), minimum_plants: String(listing.minimum_plants), contact: listing.contact, published: listing.published } : emptyForm); setEditing(true); setNotice(""); requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })); }
@@ -69,7 +69,7 @@ export default function MarketplacePage() {
     } catch (err) { setError(err.message); }
     finally { setOrdering(false); }
   }
-  const isOwner = isAuthenticated && role === "nursery_owner";
+  const isOwner = isAuthenticated && role === "nursery";
   const readyCount = items.filter(item => item.growth_stage === "ready").length;
   const clearFilters = () => { setSearch(""); setCrop("all"); setStage("all"); };
   const availableBatches = batches.filter(batch => batch.status === "active" && !batch.is_sample && (batch.id === editingBatch || !mine.some(listing => listing.batch_id === batch.id)));

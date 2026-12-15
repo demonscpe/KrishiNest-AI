@@ -47,7 +47,7 @@ def test_requests_and_stock_handover(monkeypatch):
     assert client.post('/api/v1/marketplace/orders', json={**payload, 'quantity': 1}).status_code == 409
     assert db.records[batch]['plant_count'] == 30
     assert client.patch(f'/api/v1/marketplace/orders/{order}', json={'status':'delivered'}).status_code == 409
-    principal.uid = 'owner2'; principal.role = 'nursery_owner'
+    principal.uid = 'owner2'; principal.role = 'nursery'
     assert client.get('/api/v1/marketplace/orders').json() == []
     assert client.patch(f'/api/v1/marketplace/orders/{order}', json={'status':'confirmed'}).status_code == 404
     principal.uid = 'owner1'
@@ -58,7 +58,7 @@ def test_requests_and_stock_handover(monkeypatch):
     assert client.patch(f'/api/v1/marketplace/orders/{order}', json={'status':'confirmed'}).status_code == 200
     principal.uid = 'farmer1'; principal.role = 'farmer'
     assert client.patch(f'/api/v1/marketplace/orders/{order}', json={'status':'confirmed'}).status_code == 409
-    principal.uid = 'owner1'; principal.role = 'nursery_owner'
+    principal.uid = 'owner1'; principal.role = 'nursery'
     for status in ('confirmed', 'ready', 'delivered', 'delivered'):
         assert client.patch(f'/api/v1/marketplace/orders/{order}', json={'status':status}).status_code == 200
     assert db.records[batch]['plant_count'] == 10

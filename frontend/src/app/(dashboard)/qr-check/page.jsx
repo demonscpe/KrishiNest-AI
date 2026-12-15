@@ -14,7 +14,7 @@ export default function QRCheckPage() {
   if (isLoading) return <p role="status">Checking your account...</p>;
   if (!isAuthenticated) return <p role="alert">Sign in to use QR tools. <Link className="text-[#0A5030] underline" href="/login">Sign in</Link></p>;
   if (role === "farmer") return <FarmerQRScanner/>;
-  if (role === "nursery_owner") return <NurseryQRGenerator/>;
+  if (role === "nursery") return <NurseryQRGenerator/>;
   return <p role="alert">QR scanning is available to farmers. QR label generation is available to nursery owners.</p>;
 }
 

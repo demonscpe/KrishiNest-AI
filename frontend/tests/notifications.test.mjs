@@ -12,7 +12,7 @@ test("derives order, planting, capacity and seed alerts without sample batches",
     batches: [{id:"b1", shed_id:"s1", crop:"Tomato", variety:"A", section:"A", status:"active", growth_stage:"seedling", expected_ready_date:"2026-12-12", created_at:"2026-12-12T01:00:00Z"}, {id:"b2", is_sample:true, status:"active", growth_stage:"ready"}],
     seeds: [{id:"l1", crop:"Chilli", variety:"B", quantity:2, unit:"seeds", low_stock_threshold:3}], issues: [],
   };
-  const alerts = buildNotifications(data, "nursery_owner", today);
+  const alerts = buildNotifications(data, "nursery", today);
   assert.ok(alerts.some(item => item.id.startsWith("order:o1:requested")));
   assert.ok(alerts.some(item => item.id.startsWith("batch-created:b1")));
   assert.ok(alerts.some(item => item.id.startsWith("batch-due:b1")));

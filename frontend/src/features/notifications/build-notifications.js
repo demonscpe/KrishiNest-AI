@@ -6,12 +6,12 @@ export function buildNotifications(data, role, today = new Date()) {
   for (const o of data.orders || []) {
     const stage = { requested: "requested", confirmed: "confirmed", ready: "ready for handover", delivered: "handed over", cancelled: "cancelled", rejected: "declined" }[o.status];
     if (!stage) continue;
-    if (role === "nursery_owner" && !["requested", "confirmed", "ready"].includes(o.status) && timeValue(o.updated_at) < today.getTime() - 7*86400000) continue;
+    if (role === "nursery" && !["requested", "confirmed", "ready"].includes(o.status) && timeValue(o.updated_at) < today.getTime() - 7*86400000) continue;
     if (role === "farmer" && timeValue(o.updated_at) < today.getTime() - 30*86400000) continue;
-    const title = role === "nursery_owner" && o.status === "requested" ? `New order request: ${o.crop} - ${o.variety}` : `${o.crop} - ${o.variety}: order ${stage}`;
-    add(`order:${o.id}:${o.status}:${o.updated_at || o.created_at}`, title, `${o.plants} plants · Order ${String(o.id).slice(0,8)}${role === "nursery_owner" && o.farmer_name ? ` · ${o.farmer_name}` : ""}`, "Orders", "/orders", o.updated_at || o.created_at, o.status === "requested" && role === "nursery_owner" ? "attention" : "info");
+    const title = role === "nursery" && o.status === "requested" ? `New order request: ${o.crop} - ${o.variety}` : `${o.crop} - ${o.variety}: order ${stage}`;
+    add(`order:${o.id}:${o.status}:${o.updated_at || o.created_at}`, title, `${o.plants} plants · Order ${String(o.id).slice(0,8)}${role === "nursery" && o.farmer_name ? ` · ${o.farmer_name}` : ""}`, "Orders", "/orders", o.updated_at || o.created_at, o.status === "requested" && role === "nursery" ? "attention" : "info");
   }
-  if (role !== "nursery_owner") return result.sort((a,b) => timeValue(b.timestamp) - timeValue(a.timestamp));
+  if (role !== "nursery") return result.sort((a,b) => timeValue(b.timestamp) - timeValue(a.timestamp));
   const spaces = new Map((data.spaces || []).map(space => [space.id, space]));
   for (const b of data.batches || []) {
     if (b.is_sample || b.status !== "active") continue;

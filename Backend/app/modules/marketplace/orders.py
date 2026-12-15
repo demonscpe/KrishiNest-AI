@@ -15,7 +15,7 @@ from app.core.security import Principal, get_current_user, require_roles
 
 router = APIRouter(prefix="/marketplace/orders", tags=["marketplace orders"])
 farmer = require_roles("farmer")
-owner = require_roles("nursery_owner")
+owner = require_roles("nursery")
 
 
 def now():
@@ -109,11 +109,11 @@ def request_order(request: Request, payload: OrderRequest, principal: Annotated[
 @router.get("")
 @limiter.limit(api_rate_limit())
 def list_orders(request: Request, principal: Annotated[Principal, Depends(get_current_user)]):
-    if principal.role not in {"farmer", "nursery_owner"}:
+    if principal.role not in {"farmer", "nursery"}:
         raise AppError(403, "permission_denied", "Your role cannot access marketplace orders.")
     try:
         db = get_firestore_client()
-        field = "owner_uid" if principal.role == "nursery_owner" else "farmer_uid"
+        field = "owner_uid" if principal.role == "nursery" else "farmer_uid"
         records = [{**s.to_dict(), "id": s.id} for s in db.collection("marketplace_orders").where(field, "==", principal.uid).stream()]
         return sorted(records, key=lambda x: x.get("created_at", ""), reverse=True)
     except GoogleAPICallError as exc:
@@ -135,7 +135,7 @@ def update_order(request: Request, order_id: str, payload: StatusChange, princip
         if not snapshot.exists:
             raise AppError(404, "order_not_found", "Order not found.")
         order = snapshot.to_dict()
-        is_owner = principal.role == "nursery_owner" and order.get("owner_uid") == principal.uid
+        is_owner = principal.role == "nursery" and order.get("owner_uid") == principal.uid
         is_farmer = principal.role == "farmer" and order.get("farmer_uid") == principal.uid
         if not is_owner and not is_farmer:
             raise AppError(404, "order_not_found", "Order not found.")

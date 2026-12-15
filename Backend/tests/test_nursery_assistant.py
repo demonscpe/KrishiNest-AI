@@ -44,7 +44,7 @@ def test_assistant_uses_owner_records_and_excludes_private_fields(monkeypatch):
     assert client.post("/api/v1/nursery-assistant", json=payload).status_code == 401
     app.dependency_overrides[get_current_user] = lambda: Principal(uid="owner-a", role="agriculture_expert")
     assert client.post("/api/v1/nursery-assistant", json=payload).status_code == 403
-    app.dependency_overrides[get_current_user] = lambda: Principal(uid="owner-a", role="nursery_owner")
+    app.dependency_overrides[get_current_user] = lambda: Principal(uid="owner-a", role="nursery")
     monkeypatch.setattr(assistant, "get_settings", lambda: SimpleNamespace(openrouter_api_key="secret", openrouter_chat_model="model", openrouter_vision_model="model"))
     class Response:
         status_code = 200

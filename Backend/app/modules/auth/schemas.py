@@ -11,12 +11,12 @@ class RegisterRequest(BaseModel):
     email: str = Field(min_length=3, max_length=254, pattern=EMAIL_PATTERN)
     password: SecretStr = Field(min_length=8, max_length=128)
     display_name: str | None = Field(default=None, min_length=1, max_length=100)
-    role: Literal["farmer", "nursery_owner"] = "farmer"
+    role: Literal["farmer", "nursery"] = "farmer"
     nursery_details: NurseryDetails | None = None
 
     @model_validator(mode="after")
     def validate_nursery_registration(self) -> "RegisterRequest":
-        if self.role == "nursery_owner" and self.nursery_details is None:
+        if self.role == "nursery" and self.nursery_details is None:
             raise ValueError("Nursery details are required for nursery registration.")
         if self.role == "farmer" and self.nursery_details is not None:
             raise ValueError("Nursery details require a nursery account.")

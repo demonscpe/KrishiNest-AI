@@ -53,7 +53,7 @@ function MarketplaceOrders({ owner, onStockChange }) {
 export default function OrdersPage() {
   const { isLoading, isAuthenticated, role, uid } = useAuth();
   const [batches, setBatches] = useState([]), [batchError, setBatchError] = useState("");
-  const owner = isAuthenticated && role === "nursery_owner";
+  const owner = isAuthenticated && role === "nursery";
   const loadBatches = useCallback(async () => { try { setBatches(await apiClient.listNurseryBatches()); setBatchError(""); } catch (err) { setBatchError(err.message); } }, []);
   useEffect(() => { if (owner) void loadBatches(); }, [owner, loadBatches]);
   if (isLoading) return <p>Loading orders...</p>;

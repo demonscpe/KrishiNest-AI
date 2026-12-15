@@ -16,8 +16,8 @@ import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { NurseryFields } from "./nursery-fields";
 import "./auth-page.css";
 
-const roles = [{ value: "farmer", label: "Farmer" }, { value: "nursery_owner", label: "Nursery" }];
-const common = { email: z.string().trim().email("Enter a valid email address."), password: z.string().min(1, "Enter your password."), role: z.enum(["farmer", "nursery_owner"], { required_error: "Select a role." }) };
+const roles = [{ value: "farmer", label: "Farmer" }, { value: "nursery", label: "Nursery" }];
+const common = { email: z.string().trim().email("Enter a valid email address."), password: z.string().min(1, "Enter your password."), role: z.enum(["farmer", "nursery"], { required_error: "Select a role." }) };
 const requiredText = z.string().trim().min(2, "Please complete this field.").max(120);
 const optionalNumber = z.string().trim().transform(value => value === "" ? null : Number(value)).pipe(z.number().finite().nullable());
 export const nurserySchema = z.object({
@@ -41,7 +41,7 @@ export const nurserySchema = z.object({
 });
 const loginSchema = z.object({ email: common.email, password: common.password });
 const registerSchema = z.object({ ...common, nursery: z.any().optional(), display_name: z.string().trim().min(2, "Enter your full name.").max(100), password: z.string().min(8, "Use at least 8 characters.").max(128), consent: z.boolean().refine(Boolean, "Please accept the privacy terms.") }).superRefine((value, ctx) => {
-  if (value.role !== "nursery_owner") return;
+  if (value.role !== "nursery") return;
   const result = nurserySchema.safeParse(value.nursery);
   if (!result.success) result.error.issues.forEach(issue => ctx.addIssue({ ...issue, path: ["nursery", ...issue.path] }));
 });
@@ -64,16 +64,16 @@ export function AuthPage({ mode }) {
 
   async function submit(values) {
     setError(""); setSuccess("");
-    if (values.role === "nursery_owner" && (photos.length > 5 || photos.some(file => !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024))) {
+    if (values.role === "nursery" && (photos.length > 5 || photos.some(file => !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024))) {
       setError("Choose up to five JPEG, PNG, or WebP images, each no larger than 10 MB.");
       return;
     }
     try {
-      const nursery = signingUp && values.role === "nursery_owner" ? nurserySchema.parse(values.nursery) : null;
+      const nursery = signingUp && values.role === "nursery" ? nurserySchema.parse(values.nursery) : null;
       if (nursery && !nursery.delivery_available) nursery.delivery_radius_km = null;
       const session = signingUp ? await registerAccount(values.email, values.password, values.display_name, values.role, nursery) : await login(values.email, values.password);
       let photoWarning = "";
-      if (signingUp && values.role === "nursery_owner" && photos.length) {
+      if (signingUp && values.role === "nursery" && photos.length) {
         try {
           const currentProfile = await apiClient.getMyProfile();
           const existingPhotos = currentProfile.nursery_details?.photo_file_ids || [];
@@ -111,8 +111,8 @@ export function AuthPage({ mode }) {
       {signingUp && <><label htmlFor="display_name">{t("auth.name")}</label><input id="display_name" autoComplete="name" placeholder="Your full name" {...register("display_name")} aria-invalid={!!errors.display_name}/>{errors.display_name && <p className="auth-error">{errors.display_name.message}</p>}</>}
       <label htmlFor="email">{t("auth.email")}</label><input id="email" type="email" autoComplete="email" placeholder="you@example.com" {...register("email")} aria-invalid={!!errors.email}/>{errors.email && <p className="auth-error">{errors.email.message}</p>}
       <div className="auth-label-row"><label htmlFor="password">{t("auth.password")}</label>{!signingUp && <button type="button" onClick={() => { setResetMode(true); setError(""); setSuccess(""); }}>{t("auth.forgot")}</button>}</div><div className="auth-password"><input id="password" type={showPassword ? "text" : "password"} autoComplete={signingUp ? "new-password" : "current-password"} placeholder={signingUp ? "At least 8 characters" : "Enter your password"} {...register("password")} aria-invalid={!!errors.password}/><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div>{errors.password && <p className="auth-error">{errors.password.message}</p>}
-      {signingUp && <><label htmlFor="role">{t("auth.role")}</label><select id="role" {...register("role")} aria-invalid={!!errors.role}>{roles.map(item => <option value={item.value} key={item.value}>{t(`auth.${item.value === "nursery_owner" ? "nursery" : item.value}`)}</option>)}</select>{errors.role && <p className="auth-error">{errors.role.message}</p>}</>}
-      {signingUp && role === "nursery_owner" && <NurseryFields register={register} errors={errors} delivery={delivery} setValue={setValue} setPhotos={setPhotos}/>}
+      {signingUp && <><label htmlFor="role">{t("auth.role")}</label><select id="role" {...register("role")} aria-invalid={!!errors.role}>{roles.map(item => <option value={item.value} key={item.value}>{t(`auth.${item.value === "nursery" ? "nursery" : item.value}`)}</option>)}</select>{errors.role && <p className="auth-error">{errors.role.message}</p>}</>}
+      {signingUp && role === "nursery" && <NurseryFields register={register} errors={errors} delivery={delivery} setValue={setValue} setPhotos={setPhotos}/>}
       {signingUp && <><label className="auth-consent"><input type="checkbox" {...register("consent")}/><span>I agree to the <Link href="/about#architecture">privacy and data terms</Link>.</span></label>{errors.consent && <p className="auth-error">{errors.consent.message}</p>}</>}
       <button className="auth-submit" disabled={isSubmitting} type="submit">{isSubmitting ? (signingUp ? "Creating account…" : "Signing in…") : (signingUp ? t("auth.create") : t("auth.signIn"))} <ArrowRight size={16}/></button>
     </form>}

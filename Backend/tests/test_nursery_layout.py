@@ -12,7 +12,7 @@ def test_layout_is_user_scoped_and_validated():
     repo = Repo()
     app = create_app()
     app.dependency_overrides[get_nursery_repository] = lambda: repo
-    app.dependency_overrides[get_current_user] = lambda: Principal(uid="owner-a", role="nursery_owner")
+    app.dependency_overrides[get_current_user] = lambda: Principal(uid="owner-a", role="nursery")
     client = TestClient(app)
     payload = {"center": {"lat": 17.4, "lng": 78.5}, "zoom": 17, "boundary": [{"lat": 17.4, "lng": 78.5}, {"lat": 17.41, "lng": 78.5}, {"lat": 17.4, "lng": 78.51}], "structures": [{"id": "one", "name": "House", "kind": "polyhouse", "shed_id": "s1", "lat": 17.4, "lng": 78.5, "width": 20, "height": 10, "rotation": 30}]}
     assert client.put("/api/v1/nursery/layout", json=payload).status_code == 200
@@ -26,7 +26,7 @@ def test_layout_is_user_scoped_and_validated():
     assert client.put("/api/v1/nursery/layout", json=incomplete).status_code == 422
     invalid = {**payload, "structures": [{**payload["structures"][0], "width": -5}]}
     assert client.put("/api/v1/nursery/layout", json=invalid).status_code == 422
-    app.dependency_overrides[get_current_user] = lambda: Principal(uid="owner-b", role="nursery_owner")
+    app.dependency_overrides[get_current_user] = lambda: Principal(uid="owner-b", role="nursery")
     assert client.get("/api/v1/nursery/layout").json() is None
     app.dependency_overrides[get_current_user] = lambda: Principal(uid="farmer", role="farmer")
     assert client.get("/api/v1/nursery/layout").status_code == 403

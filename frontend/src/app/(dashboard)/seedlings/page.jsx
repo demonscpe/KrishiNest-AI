@@ -102,7 +102,7 @@ function DemoSeedlingsPage() {
 
 export default function SeedlingsPage() {
   const { isLoading, isAuthenticated, role } = useAuth();
-  const nursery = isAuthenticated && role === "nursery_owner";
+  const nursery = isAuthenticated && role === "nursery";
   if (isLoading) return <p>Loading your nursery batches…</p>;
   if (nursery) return <SeedlingBatches/>;
   return <DemoSeedlingsPage/>;

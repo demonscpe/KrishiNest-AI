@@ -94,10 +94,10 @@ def test_profile_api_bootstraps_and_updates_authenticated_user() -> None:
     assert updated.json()["role"] == "farmer"
 
 
-def test_nursery_details_saved_only_for_nursery_owner() -> None:
+def test_nursery_details_saved_only_for_nursery() -> None:
     application = create_app()
     repository = MemoryUserRepository()
-    owner = Principal(uid="owner-1", email="owner@example.test", role="nursery_owner")
+    owner = Principal(uid="owner-1", email="owner@example.test", role="nursery")
     service = UserService(repository)
     service.create_profile(owner, UserProfileInput(display_name="Owner"))
     application.dependency_overrides[get_current_user] = lambda: owner

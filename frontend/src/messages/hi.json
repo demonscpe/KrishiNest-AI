@@ -114,7 +114,7 @@
     },
     "roles": {
       "farmer": "किसान",
-      "nursery_owner": "नर्सरी मालिक",
+      "nursery": "नर्सरी मालिक",
       "nursery_worker": "नर्सरी कर्मचारी",
       "agriculture_expert": "कृषि विशेषज्ञ",
       "super_admin": "मुख्य व्यवस्थापक"

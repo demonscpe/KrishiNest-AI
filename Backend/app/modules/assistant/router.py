@@ -18,7 +18,7 @@ from app.modules.nursery.repository import NurseryRepository
 from app.modules.nursery.router import get_nursery_repository
 
 router = APIRouter(prefix="/nursery-assistant", tags=["nursery assistant"])
-assistant_user = require_roles("nursery_owner", "farmer")
+assistant_user = require_roles("nursery", "farmer")
 
 NURSERY_PAGE_KNOWLEDGE = (
     {

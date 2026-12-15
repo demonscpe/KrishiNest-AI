@@ -135,7 +135,7 @@ def test_routes_use_authenticated_owner_and_reject_farmer():
         def list_records(self, uid, name): return [{"owner_seen": uid}]
     app = create_app()
     app.dependency_overrides[get_nursery_repository] = Repository
-    app.dependency_overrides[get_current_user] = lambda: Principal(uid="owner-1", role="nursery_owner")
+    app.dependency_overrides[get_current_user] = lambda: Principal(uid="owner-1", role="nursery")
     client = TestClient(app)
     response = client.get("/api/v1/nursery/sheds")
     assert response.status_code == 200
@@ -144,13 +144,13 @@ def test_routes_use_authenticated_owner_and_reject_farmer():
     assert client.get("/api/v1/nursery/sheds").status_code == 403
 
 
-def test_delete_routes_require_nursery_owner_and_use_owner_uid():
+def test_delete_routes_require_nursery_and_use_owner_uid():
     class Repository:
         def delete_shed(self, uid, shed_id, delete_batches=False, expected_batch_ids=None): return {"uid": uid, "id": shed_id}
         def delete_batch(self, uid, batch_id): return {"uid": uid, "id": batch_id}
     app = create_app()
     app.dependency_overrides[get_nursery_repository] = Repository
-    app.dependency_overrides[get_current_user] = lambda: Principal(uid="owner-1", role="nursery_owner")
+    app.dependency_overrides[get_current_user] = lambda: Principal(uid="owner-1", role="nursery")
     client = TestClient(app)
     assert client.delete("/api/v1/nursery/sheds/house1").json() == {"uid": "owner-1", "id": "house1"}
     assert client.delete("/api/v1/nursery/batches/batch1").json() == {"uid": "owner-1", "id": "batch1"}
@@ -203,7 +203,7 @@ def test_nursery_api_workflow_uses_one_owner_records(monkeypatch):
     repo = NurseryRepository()
     app = create_app()
     app.dependency_overrides[get_nursery_repository] = lambda: repo
-    app.dependency_overrides[get_current_user] = lambda: Principal(uid="owner-a", role="nursery_owner")
+    app.dependency_overrides[get_current_user] = lambda: Principal(uid="owner-a", role="nursery")
     client = TestClient(app)
     shed = client.post("/api/v1/nursery/sheds", json={"name": "Main shed", "capacity": 100, "sections": ["Tray 1"], "photo_file_ids": ["photo1"]})
     assert shed.status_code == 201
@@ -218,7 +218,7 @@ def test_nursery_api_workflow_uses_one_owner_records(monkeypatch):
     assert client.post(f"/api/v1/nursery/orders/{order.json()['id']}/fulfill").status_code == 200
     assert client.get("/api/v1/nursery/batches").json()[0]["plant_count"] == 25
     assert client.post("/api/v1/nursery/issues", json={"title": "Delayed pickup", "owner": "Manager", "order_id": order.json()["id"]}).status_code == 201
-    app.dependency_overrides[get_current_user] = lambda: Principal(uid="owner-b", role="nursery_owner")
+    app.dependency_overrides[get_current_user] = lambda: Principal(uid="owner-b", role="nursery")
     assert client.get("/api/v1/nursery/sheds").json() == []
     assert client.get("/api/v1/nursery/batches").json() == []
     assert client.get("/api/v1/nursery/orders").json() == []
@@ -305,7 +305,7 @@ def test_seed_grades_require_manual_inspection_details():
     assert SeedLotInput(**{**base, "category": "cereal"}).category == "cereal"
 
 
-def test_seed_lot_api_is_scoped_to_authenticated_nursery_owner():
+def test_seed_lot_api_is_scoped_to_authenticated_nursery():
     class Repository:
         def list_records(self, uid, name):
             return [{"owner_seen": uid, "collection": name}]
@@ -315,7 +315,7 @@ def test_seed_lot_api_is_scoped_to_authenticated_nursery_owner():
             return {"owner_seen": uid, "id": lot_id, "revision": revision}
     app = create_app()
     app.dependency_overrides[get_nursery_repository] = Repository
-    app.dependency_overrides[get_current_user] = lambda: Principal(uid="nursery-1", role="nursery_owner")
+    app.dependency_overrides[get_current_user] = lambda: Principal(uid="nursery-1", role="nursery")
     client = TestClient(app)
     data = {"crop": "Tomato", "variety": "Local", "category": "vegetable", "quantity": 100, "unit": "seeds"}
     created = client.post("/api/v1/nursery/seeds", json=data)

@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from app.core.errors import AppError
 from app.core.firebase import get_firebase_app
+from app.core.roles import normalize_role
 from app.modules.users.repository import UserRepository
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -49,7 +50,7 @@ def get_current_user(
     principal = Principal(
         uid=claims["uid"],
         email=claims.get("email"),
-        role=claims.get("role", "farmer"),
+        role=normalize_role(claims.get("role", "farmer")),
         claims=claims,
     )
     account_status = UserRepository().get_account_status(principal.uid)
